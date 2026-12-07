@@ -1,0 +1,363 @@
+{
+ "maj": "2026-12-07T11:14:21+01:00",
+ "periode": {
+  "debut": "2026-10-01",
+  "fin": "2026-12-07"
+ },
+ "echantillons": 32,
+ "ecartes": 0,
+ "minutes": {
+  "article": 0.954,
+  "orateur": 4.618,
+  "amendement": 1.652,
+  "non_soutenu": 0.3,
+  "vote": 0.389
+ },
+ "dispersion": {
+  "q10": 0.638,
+  "q25": 0.833,
+  "q50": 1.001,
+  "q75": 1.297,
+  "q90": 1.501
+ },
+ "facteurs_textes": {
+  "2026-2027/142": 1.209,
+  "2026-2027/172": 0.518,
+  "2026-2027/138": 1.01,
+  "2024-2025/865": 2.222,
+  "2026-2027/121": 0.542,
+  "2026-2027/114": 1.58,
+  "2026-2027/116": 0.833,
+  "2026-2027/89": 1.005,
+  "2026-2027/70": 1.013,
+  "2026-2027/48": 0.835,
+  "2026-2027/68": 1.357,
+  "2026-2027/56": 1.501,
+  "2026-2027/64": 1.297,
+  "2026-2027/62": 0.988,
+  "2026-2027/35": 1.345,
+  "2026-2027/14": 1.219
+ },
+ "details": [
+  {
+   "texte": "2026-2027/142",
+   "video": "6010105_6afee5dcc9d8a",
+   "duree": 147.4,
+   "articles": 6.0,
+   "orateurs": 2.0,
+   "pres": 52.0,
+   "ns": 1.0,
+   "votes": 29.0
+  },
+  {
+   "texte": "2026-2027/172",
+   "video": "6008443_6afdf7e3a8416",
+   "duree": 20.4,
+   "articles": 8.1,
+   "orateurs": 4.2,
+   "pres": 14.0,
+   "ns": 0.0,
+   "votes": 7.5
+  },
+  {
+   "texte": "2026-2027/172",
+   "video": "6006765_6afd8bd6a5b57",
+   "duree": 26.6,
+   "articles": 0.9,
+   "orateurs": 0.8,
+   "pres": 19.0,
+   "ns": 0.0,
+   "votes": 4.5
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "6005435_6afcab0b799c2",
+   "duree": 150.6,
+   "articles": 10.1,
+   "orateurs": 6.3,
+   "pres": 61.7,
+   "ns": 0.0,
+   "votes": 26.1
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "6003971_6afc44b6b26eb",
+   "duree": 349.0,
+   "articles": 4.0,
+   "orateurs": 9.0,
+   "pres": 111.0,
+   "ns": 3.0,
+   "votes": 60.3
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "6003037_6afb529e44da2",
+   "duree": 104.2,
+   "articles": 2.0,
+   "orateurs": 0.0,
+   "pres": 60.9,
+   "ns": 1.0,
+   "votes": 36.9
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "6001789_6afaf2ef9c30b",
+   "duree": 300.7,
+   "articles": 5.0,
+   "orateurs": 9.0,
+   "pres": 130.1,
+   "ns": 8.0,
+   "votes": 74.1
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "6000889_6af765e4c1948",
+   "duree": 85.0,
+   "articles": 2.0,
+   "orateurs": 0.0,
+   "pres": 22.0,
+   "ns": 3.0,
+   "votes": 18.0
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "5999513_6af70c78318f2",
+   "duree": 344.1,
+   "articles": 4.8,
+   "orateurs": 2.7,
+   "pres": 65.4,
+   "ns": 6.8,
+   "votes": 33.5
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "5998718_6af6c0968f7dc",
+   "duree": 196.8,
+   "articles": 1.4,
+   "orateurs": 0.0,
+   "pres": 62.7,
+   "ns": 9.9,
+   "votes": 27.6
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "5997695_6af610b2673e4",
+   "duree": 166.2,
+   "articles": 2.6,
+   "orateurs": 4.0,
+   "pres": 70.5,
+   "ns": 5.0,
+   "votes": 22.9
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "5997197_6af5b7393332a",
+   "duree": 271.2,
+   "articles": 0.0,
+   "orateurs": 0.0,
+   "pres": 92.6,
+   "ns": 7.2,
+   "votes": 50.5
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "5996360_6af57c9d3ec9b",
+   "duree": 148.3,
+   "articles": 1.0,
+   "orateurs": 2.0,
+   "pres": 46.0,
+   "ns": 9.0,
+   "votes": 9.0
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "5995048_6af3142162bba",
+   "duree": 110.3,
+   "articles": 2.0,
+   "orateurs": 1.0,
+   "pres": 53.0,
+   "ns": 1.0,
+   "votes": 16.0
+  },
+  {
+   "texte": "2026-2027/138",
+   "video": "5992825_6af1c512d430d",
+   "duree": 56.5,
+   "articles": 4.0,
+   "orateurs": 8.0,
+   "pres": 32.9,
+   "ns": 1.0,
+   "votes": 15.9
+  },
+  {
+   "texte": "2024-2025/865",
+   "video": "5990150_6aec6d6a4b61c",
+   "duree": 61.5,
+   "articles": 2.0,
+   "orateurs": 0.0,
+   "pres": 13.0,
+   "ns": 0.0,
+   "votes": 11.0
+  },
+  {
+   "texte": "2026-2027/121",
+   "video": "5990150_6aec6d6a4b61c",
+   "duree": 29.6,
+   "articles": 10.0,
+   "orateurs": 0.0,
+   "pres": 23.0,
+   "ns": 0.0,
+   "votes": 18.0
+  },
+  {
+   "texte": "2026-2027/114",
+   "video": "5984932_6aea3e28a3602",
+   "duree": 42.4,
+   "articles": 5.0,
+   "orateurs": 0.0,
+   "pres": 11.0,
+   "ns": 0.0,
+   "votes": 10.0
+  },
+  {
+   "texte": "2026-2027/116",
+   "video": "5983161_6ae9d526a536e",
+   "duree": 21.4,
+   "articles": 5.0,
+   "orateurs": 1.0,
+   "pres": 8.0,
+   "ns": 0.0,
+   "votes": 8.0
+  },
+  {
+   "texte": "2026-2027/89",
+   "video": "5981480_6ae3a4170c7a9",
+   "duree": 99.8,
+   "articles": 9.0,
+   "orateurs": 0.0,
+   "pres": 57.0,
+   "ns": 4.0,
+   "votes": 37.0
+  },
+  {
+   "texte": "2026-2027/89",
+   "video": "5980663_6ae33626ddb5f",
+   "duree": 221.4,
+   "articles": 11.0,
+   "orateurs": 1.0,
+   "pres": 116.0,
+   "ns": 2.0,
+   "votes": 83.0
+  },
+  {
+   "texte": "2026-2027/89",
+   "video": "5980126_6ae30370e2997",
+   "duree": 149.3,
+   "articles": 6.0,
+   "orateurs": 2.0,
+   "pres": 34.0,
+   "ns": 1.0,
+   "votes": 19.0
+  },
+  {
+   "texte": "2026-2027/89",
+   "video": "5979506_6ae25732cc856",
+   "duree": 137.2,
+   "articles": 9.0,
+   "orateurs": 4.0,
+   "pres": 42.0,
+   "ns": 0.0,
+   "votes": 20.0
+  },
+  {
+   "texte": "2026-2027/89",
+   "video": "5977681_6ae1eeacb7dd5",
+   "duree": 91.1,
+   "articles": 7.0,
+   "orateurs": 1.0,
+   "pres": 40.0,
+   "ns": 0.0,
+   "votes": 27.0
+  },
+  {
+   "texte": "2026-2027/70",
+   "video": "5971571_6ad9f2fd06ba1",
+   "duree": 31.8,
+   "articles": 1.0,
+   "orateurs": 1.0,
+   "pres": 14.0,
+   "ns": 0.0,
+   "votes": 7.0
+  },
+  {
+   "texte": "2026-2027/48",
+   "video": "5969170_6ad8ae058c249",
+   "duree": 91.2,
+   "articles": 7.0,
+   "orateurs": 3.0,
+   "pres": 49.0,
+   "ns": 0.0,
+   "votes": 20.0
+  },
+  {
+   "texte": "2026-2027/68",
+   "video": "5966937_6ad7bd703552b",
+   "duree": 89.3,
+   "articles": 8.0,
+   "orateurs": 1.0,
+   "pres": 22.0,
+   "ns": 1.0,
+   "votes": 19.0
+  },
+  {
+   "texte": "2026-2027/56",
+   "video": "5965791_6ad758699764b",
+   "duree": 66.7,
+   "articles": 3.0,
+   "orateurs": 6.0,
+   "pres": 7.0,
+   "ns": 0.0,
+   "votes": 6.0
+  },
+  {
+   "texte": "2026-2027/64",
+   "video": "5965791_6ad758699764b",
+   "duree": 75.8,
+   "articles": 4.0,
+   "orateurs": 2.0,
+   "pres": 23.0,
+   "ns": 0.0,
+   "votes": 19.0
+  },
+  {
+   "texte": "2026-2027/62",
+   "video": "5964105_6ad66ab6b44f3",
+   "duree": 124.5,
+   "articles": 8.0,
+   "orateurs": 4.0,
+   "pres": 42.0,
+   "ns": 2.0,
+   "votes": 28.0
+  },
+  {
+   "texte": "2026-2027/35",
+   "video": "5963268_6ad60705a7f87",
+   "duree": 52.7,
+   "articles": 4.0,
+   "orateurs": 0.0,
+   "pres": 20.0,
+   "ns": 0.0,
+   "votes": 6.0
+  },
+  {
+   "texte": "2026-2027/14",
+   "video": "5958149_6ace1d92b85fe",
+   "duree": 43.7,
+   "articles": 2.0,
+   "orateurs": 0.0,
+   "pres": 7.0,
+   "ns": 2.0,
+   "votes": 7.0
+  }
+ ]
+}

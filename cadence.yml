@@ -1,0 +1,29 @@
+name: Calibrage de la cadence
+# Chaque nuit : recalcule les durées moyennes (amendement, vote, orateur, article) sur les séances de la session
+# (sommaire horodaté des vidéos du Sénat + dérouleurs), et publie cadence.json sur la branche « donnees ».
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cadence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Branche de données
+        run: |
+          git config --global user.name "amendements-bot"
+          git config --global user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin donnees >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch donnees "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" donnees
+          else
+            mkdir donnees && cd donnees && git init -q && git checkout -q -b donnees && git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}"
+          fi
+      - name: Calibrage
+        run: python3 scripts/cadence.py --pages 40 --sortie donnees/cadence.json
+      - name: Publication
+        run: |
+          cd donnees && git add -A && (git commit -q -m "Calibrage de la cadence" || exit 0) && git push -q origin HEAD:donnees

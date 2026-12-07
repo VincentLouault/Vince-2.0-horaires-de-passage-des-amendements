@@ -1,0 +1,43 @@
+name: Articles de code en vigueur (Légifrance)
+# Lit sur Légifrance (API PISTE) la rédaction en vigueur des articles de code visés par les textes du jour
+# et des 7 jours suivants, et par leurs amendements. Nécessite les secrets PISTE_CLIENT_ID et PISTE_CLIENT_SECRET.
+on:
+  schedule:
+    - cron: "23 5-21/2 * * *"
+  workflow_dispatch:
+    inputs:
+      textes:
+        description: "Textes à traiter (ex. 2026-2027/89 2026-2027/155) — vide : textes du jour et de la semaine"
+        required: false
+      diagnostic:
+        description: "Afficher les réponses brutes de l'API (oui/non)"
+        required: false
+        default: "non"
+permissions:
+  contents: write
+concurrency:
+  group: codes
+  cancel-in-progress: false
+jobs:
+  codes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Branche de données
+        run: |
+          git config --global user.name "amendements-bot"
+          git config --global user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin donnees >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch donnees "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" donnees
+          else
+            mkdir donnees && cd donnees && git init -q && git checkout -q -b donnees && git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}"
+          fi
+      - name: Légifrance
+        env:
+          PISTE_CLIENT_ID: ${{ secrets.PISTE_CLIENT_ID }}
+          PISTE_CLIENT_SECRET: ${{ secrets.PISTE_CLIENT_SECRET }}
+        run: node scripts/codes.js donnees ${{ github.event.inputs.textes }} ${{ github.event.inputs.diagnostic == 'oui' && '--diagnostic' || '' }}

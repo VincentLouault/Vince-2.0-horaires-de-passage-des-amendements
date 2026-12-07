@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amendements consolidés « En Séance »</title>
+<meta name="description" content="Heures de passage des amendements au Sénat, recalées en direct, et chaque amendement inséré dans le texte et dans le code qu'il modifie.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f3a68'/%3E%3Cpath d='M18 20h28M18 30h20M18 40h28' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M40 27l5 5 9-11' stroke='%238fc3a2' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f2f4f8; --card:#fff; --ink:#14213d; --muted:#5b6578; --line:#d9dfe8; --line2:#e8ecf2;
+  --navy:#14213d; --navy2:#1f3a68; --navy-bg:#eaf0f8; --navy-row:#dde7f5;
+  --vert:#185c37; --vert-bg:#e3f1e8; --vert-line:#8fc3a2;
+  --rouge:#b3261e; --rouge-bg:#fbeaea; --rouge-line:#e3a3a0;
+  --ambre:#8a5a00; --ambre-bg:#fdf3dc; --ambre-line:#e7c77d;
+  --gris:#6f6a62; --gris-bg:#f1efeb; --gris-line:#d8d3ca;
+  --ins:#d9f2e2; --ins-ink:#0f4d2c; --del:#fbe1df; --del-ink:#8e1c16;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--navy2)}
+button,input,select{font:inherit;color:inherit}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* En-tête */
+header.tete{background:var(--navy);color:#fff;padding:14px 20px 12px}
+.tete-l{display:flex;align-items:center;gap:14px;flex-wrap:wrap;max-width:1500px;margin:0 auto}
+.tete h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.01em}
+.tete h1 small{display:block;font-size:12.5px;font-weight:500;color:#b9c6dc;letter-spacing:0}
+.tete .esp{flex:1}
+.tete select,.tete input{background:#24375c;border:1px solid #3b5281;color:#fff;border-radius:8px;padding:7px 10px;max-width:440px}
+.tete input{width:150px}
+.tete button{background:#2f5d8a;border:0;color:#fff;border-radius:8px;padding:7px 12px;cursor:pointer}
+.tete button:hover{background:#3b6ea1}
+
+/* Bandeau direct */
+.direct{max-width:1500px;margin:14px auto 0;padding:0 20px;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:12px}
+.carte{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.carte h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600}
+.carte .gros{font-size:22px;font-weight:700;line-height:1.15}
+.carte .gros small{font-size:13px;font-weight:500;color:var(--muted)}
+.carte p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.point{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gris-line);margin-right:6px;vertical-align:1px}
+.point.vif{background:#d93b30;box-shadow:0 0 0 0 rgba(217,59,48,.6);animation:pouls 1.6s infinite}
+@keyframes pouls{70%{box-shadow:0 0 0 8px rgba(217,59,48,0)}100%{box-shadow:0 0 0 0 rgba(217,59,48,0)}}
+.jauge{height:7px;background:var(--line2);border-radius:5px;overflow:hidden;margin-top:8px}
+.jauge i{display:block;height:100%;background:var(--navy2);border-radius:5px}
+
+/* Mise en page principale */
+main{max-width:1500px;margin:14px auto 40px;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start}
+.liste{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.outils{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfd;align-items:center}
+.outils input[type=search]{flex:1;min-width:160px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff}
+.outils label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+.legende{display:flex;gap:10px;flex-wrap:wrap;padding:8px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line2)}
+.rangs{max-height:calc(100vh - 250px);overflow:auto}
+.div{position:sticky;top:0;z-index:1;background:var(--navy-bg);color:var(--navy2);font-weight:650;font-size:13px;padding:7px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.div .h{margin-left:auto;font-weight:500;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.rang{display:grid;grid-template-columns:118px 74px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line2);cursor:pointer}
+.rang:hover{background:#f6f8fb}
+.rang.sel{background:var(--navy-row)}
+.rang.passe{color:var(--muted)}
+.rang.passe .heure{text-decoration:none;color:var(--muted)}
+.rang.encours{box-shadow:inset 4px 0 0 #d93b30;background:#fff7f6}
+.heure{font-variant-numeric:tabular-nums;font-weight:650;font-size:14.5px;line-height:1.15}
+.heure small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+.num{font-weight:700;font-variant-numeric:tabular-nums}
+.num small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.auteur{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auteur small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.badges{display:flex;gap:5px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.b{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;border:1px solid;white-space:nowrap}
+.b.ok{color:var(--vert);background:var(--vert-bg);border-color:var(--vert-line)}
+.b.alerte{color:var(--ambre);background:var(--ambre-bg);border-color:var(--ambre-line)}
+.b.erreur{color:var(--rouge);background:var(--rouge-bg);border-color:var(--rouge-line)}
+.b.neutre{color:var(--gris);background:var(--gris-bg);border-color:var(--gris-line)}
+.b.sort{color:var(--navy2);background:#fff;border-color:var(--line)}
+.b.sort.adopte{color:var(--vert);border-color:var(--vert-line)}
+.b.sort.rejete{color:var(--rouge);border-color:var(--rouge-line)}
+.b.direct{color:#fff;background:#d93b30;border-color:#d93b30}
+.vide{padding:30px;text-align:center;color:var(--muted)}
+
+/* Fiche d'un amendement */
+.fiche{background:var(--card);border:1px solid var(--line);border-radius:12px;position:sticky;top:14px;max-height:calc(100vh - 28px);display:flex;flex-direction:column}
+.fiche-t{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.fiche-t h2{margin:0;font-size:18px}
+.fiche-t .meta{color:var(--muted);font-size:13px;margin-top:3px}
+.fiche-t .ligne{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.fermer{display:none;float:right;border:0;background:var(--line2);border-radius:8px;padding:6px 10px;cursor:pointer}
+.onglets{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);overflow-x:auto}
+.onglets button{border:0;background:none;padding:10px 12px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13.5px;border-bottom:3px solid transparent;white-space:nowrap}
+.onglets button[aria-selected=true]{color:var(--navy2);border-bottom-color:var(--navy2)}
+.onglets .compte{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--line2);font-size:11px;margin-left:4px}
+.corps{padding:14px 16px 20px;overflow:auto}
+.consigne{font-size:13px;color:var(--muted);margin:0 0 10px}
+.texte{font-family:var(--serif);font-size:15.5px;line-height:1.55}
+.al{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;padding:4px 0;border-radius:6px}
+.al .p{font-family:var(--sans);font-size:11px;font-weight:700;color:var(--navy2);background:var(--navy-bg);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.al.mod{background:#fffdf5}
+.al.ajout .p{background:var(--ins);color:var(--ins-ink)}
+.al.ajout .t{background:var(--ins);color:var(--ins-ink);border-radius:4px;padding:0 4px}
+.al.suppr .t{background:var(--del);color:var(--del-ink);text-decoration:line-through;border-radius:4px;padding:0 4px}
+.al.repli{color:var(--muted);font-family:var(--sans);font-size:12.5px;cursor:pointer;grid-template-columns:30px 1fr}
+.al.repli:hover{color:var(--navy2)}
+ins{background:var(--ins);color:var(--ins-ink);text-decoration:none;border-radius:3px;padding:0 1px;font-weight:600}
+del{background:var(--del);color:var(--del-ink);border-radius:3px;padding:0 1px}
+table.tab{border-collapse:collapse;font-family:var(--sans);font-size:13px;margin:4px 0}
+table.tab td{border:1px solid var(--line);padding:3px 8px}
+.bloc-code{border:1px solid var(--line);border-radius:10px;margin:0 0 14px;overflow:hidden}
+.bloc-code h3{margin:0;padding:9px 12px;font-size:14px;background:#fafbfd;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bloc-code h3 a{font-weight:500;font-size:12.5px;margin-left:auto}
+.bloc-code .texte{padding:8px 12px}
+.bascule{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.bascule button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer}
+.bascule button[aria-pressed=true]{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.diag{list-style:none;margin:0;padding:0}
+.diag li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:8px 10px;border-radius:8px;margin-bottom:6px;font-size:14px}
+.diag li.erreur{background:var(--rouge-bg)}
+.diag li.alerte{background:var(--ambre-bg)}
+.diag li.info{background:var(--gris-bg)}
+.diag li.ok{background:var(--vert-bg)}
+.diag li small{display:block;color:var(--muted);font-size:12px;margin-top:2px;font-style:italic}
+.dispo p{margin:0 0 6px}
+.note{font-size:12.5px;color:var(--muted);margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+footer{display:block;max-width:1500px;margin:0 auto 30px;padding:0 20px;color:var(--muted);font-size:12.5px}
+
+@media (max-width: 1050px){
+  .direct{grid-template-columns:1fr 1fr}
+  main{grid-template-columns:1fr}
+  .fiche{position:fixed;inset:0;z-index:20;max-height:none;border-radius:0;display:none}
+  .fiche.ouverte{display:flex}
+  .fermer{display:inline-block}
+  .rangs{max-height:none}
+}
+@media (max-width: 560px){
+  header.tete{padding:12px 12px 10px}
+  .direct,main{padding:0 10px}
+  .rang{grid-template-columns:78px 60px minmax(0,1fr);}
+  .rang .badges{grid-column:1/-1;justify-content:flex-start}
+  .tete select{max-width:100%}
+}
+</style>
+</head>
+<body>
+<header class="tete">
+  <div class="tete-l">
+    <h1>Amendements consolidés « En Séance »<small id="sous-titre">Sénat · heures de passage recalées en direct · amendements insérés dans le texte et le code</small></h1>
+    <div class="esp"></div>
+    <label class="vh" for="choix-texte">Texte</label>
+    <select id="choix-texte"><option>Chargement des textes du jour…</option></select>
+    <label class="vh" for="autre-texte">Autre texte (session/numéro)</label>
+    <input id="autre-texte" placeholder="2026-2027/89" inputmode="numeric">
+    <button id="ouvrir-texte" type="button">Ouvrir</button>
+  </div>
+</header>
+
+<section class="direct" aria-label="Séance en cours">
+  <div class="carte"><h2>Texte</h2><div class="gros" id="d-titre">—</div><p id="d-lecture"></p></div>
+  <div class="carte"><h2><span class="point" id="d-point"></span>En cours</h2><div class="gros" id="d-courant">—</div><p id="d-courant-info"></p></div>
+  <div class="carte"><h2>Rythme</h2><div class="gros" id="d-rythme">—</div><p id="d-rythme-info"></p></div>
+  <div class="carte"><h2>Avancement</h2><div class="gros" id="d-avance">—</div><div class="jauge"><i id="d-jauge" style="width:0"></i></div><p id="d-fin"></p></div>
+</section>
+
+<main>
+  <section class="liste" aria-label="Amendements dans l'ordre de discussion">
+    <div class="outils">
+      <label class="vh" for="filtre">Rechercher</label>
+      <input type="search" id="filtre" placeholder="N°, auteur, article…">
+      <label><input type="checkbox" id="f-avenir" checked> À venir</label>
+      <label><input type="checkbox" id="f-problemes"> Rédaction à vérifier</label>
+    </div>
+    <div class="legende">
+      <span><span class="b ok">✓ s'insère</span> rédaction cohérente avec le texte</span>
+      <span><span class="b alerte">! à vérifier</span></span>
+      <span><span class="b erreur">✗ ne s'insère pas</span></span>
+    </div>
+    <div class="rangs" id="rangs"><div class="vide">Chargement…</div></div>
+  </section>
+
+  <aside class="fiche" id="fiche" aria-live="polite">
+    <div class="fiche-t"><button class="fermer" id="fermer" type="button">Fermer ✕</button><h2 id="f-titre">Choisissez un amendement</h2><div class="meta" id="f-meta">Cliquez sur une ligne de la liste pour voir l'amendement inséré dans le texte et dans le code.</div><div class="ligne" id="f-ligne"></div></div>
+    <div class="onglets" role="tablist" id="onglets">
+      <button role="tab" data-o="texte" aria-selected="true">Dans le texte</button>
+      <button role="tab" data-o="code" aria-selected="false">Dans le code</button>
+      <button role="tab" data-o="controle" aria-selected="false">Contrôle de rédaction</button>
+      <button role="tab" data-o="dispositif" aria-selected="false">Dispositif</button>
+    </div>
+    <div class="corps" id="corps"></div>
+  </aside>
+</main>
+<footer id="pied">Données : <a href="https://www.senat.fr/enseance/textes/accueil.html" target="_blank" rel="noopener">application « En séance » du Sénat</a>, <a href="https://videos.senat.fr/" target="_blank" rel="noopener">sommaire des vidéos du Sénat</a>, Légifrance (API PISTE). Les heures sont des estimations ; l'insertion automatique ne remplace pas la lecture du texte officiel. <span id="maj"></span></footer>
+
+<script src="moteur/texte.js"></script>
+<script src="moteur/consolidation.js"></script>
+<script src="moteur/codes.js"></script>
+<script src="moteur/horaires.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
