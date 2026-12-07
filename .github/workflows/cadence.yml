@@ -26,4 +26,9 @@ jobs:
         run: python3 scripts/cadence.py --pages 40 --sortie donnees/cadence.json
       - name: Publication
         run: |
-          cd donnees && git add -A && (git commit -q -m "Calibrage de la cadence" || exit 0) && git push -q origin HEAD:donnees
+          cd donnees && git add -A && (git commit -q -m "Calibrage de la cadence" || exit 0)
+          for i in 1 2 3 4; do
+            git push -q origin HEAD:donnees && exit 0
+            git pull -q --rebase -X theirs origin donnees || git pull -q --no-rebase -X ours --allow-unrelated-histories origin donnees
+          done
+          exit 1

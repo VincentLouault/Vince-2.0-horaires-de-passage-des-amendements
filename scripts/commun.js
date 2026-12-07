@@ -67,7 +67,10 @@ function publier(racine, message) {
     cp.execSync("git commit -q -m " + JSON.stringify(message), { cwd: racine, stdio: "ignore" });
     for (var k = 0; k < 4; k++) {
       try { cp.execSync("git push -q origin HEAD:donnees", { cwd: racine, stdio: "pipe" }); return true; }
-      catch (e) { cp.execSync("git pull -q --rebase -X theirs origin donnees", { cwd: racine, stdio: "ignore" }); }
+      catch (e) {
+        try { cp.execSync("git pull -q --rebase -X theirs origin donnees", { cwd: racine, stdio: "ignore" }); }
+        catch (e2) { try { cp.execSync("git rebase --abort", { cwd: racine, stdio: "ignore" }); } catch (e3) {} cp.execSync("git pull -q --no-rebase -X ours --allow-unrelated-histories origin donnees", { cwd: racine, stdio: "ignore" }); }
+      }
     }
   } catch (e) { console.error("publication impossible :", e.message); }
   return false;
