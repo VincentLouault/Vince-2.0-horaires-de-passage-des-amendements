@@ -11,7 +11,9 @@ Un texte précis : `?texte=2026-2027/89` (partie d'une loi de finances : `&parti
 - **Calendrier des séances** de la session (octobre → juin), comme dans le Dérouleur : un clic sur un jour liste ses textes et leurs amendements restants ; un clic sur un texte affiche ses heures de passage ; « ↩ Revenir au direct » reprend le suivi automatique.
 - **Actualisation toutes les 30 secondes**, comme le Dérouleur : dérouleur et marqueur « En séance » du Sénat, sommaire du direct vidéo, journal de séance, puis recalage de toutes les heures.
 - **Indicateurs** : amendement en discussion, rythme prévu (amendements par heure), fin estimée de l'examen, avancement.
-- **Heures de passage estimées par article** : début estimé de chaque article à venir, avec sa fourchette.
+- **Heures de passage estimées par article** : début estimé de chaque article à venir, avec sa fourchette, précédé de la discussion générale quand elle n'est pas finie.
+- **Temps de parole** : les orateurs inscrits à la discussion générale et leur temps de parole (dérouleur du Sénat) décalent l'heure du premier amendement ; ceux qui sont déjà passés à la tribune (sommaire du direct) sont retirés au fil de la séance. Les orateurs inscrits sur chaque article sont comptés dans sa durée.
+- **★ Mes sénateurs** : comme dans le Dérouleur, sénateurs ou groupes favoris (partagés avec le Dérouleur sur le même appareil), amendements surlignés, filtre « Seulement leurs amendements », alertes (son, notification) à 10 puis 3 amendements du passage avec l'heure estimée, envoi des favoris vers un autre appareil par lien.
 - **Le Dérouleur** : chaque amendement avec son heure de passage estimée et sa fourchette (≈ 80 %), sur le modèle du Dérouleur (déjà examinés · en cours · à venir).
 
 ## Calcul

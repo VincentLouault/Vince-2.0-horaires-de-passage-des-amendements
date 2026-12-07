@@ -44,6 +44,28 @@
     return { subdivisions: subs, amendements: ams };
   }
 
+  /* Temps de parole indiqué dans le dérouleur : « 5' », « 7 min », « 1 h 30 », « 1h » → minutes */
+  function minutesParole(t) {
+    var s = String(t || "").replace(/\u00a0/g, " ").toLowerCase(), h = s.match(/(\d+)\s*h(?:eures?)?\s*(\d+)?/), m;
+    if (h) return +h[1] * 60 + (+h[2] || 0);
+    if ((m = s.match(/(\d+)\s*(?:'|’|min)/))) { var sec = s.match(/(\d+)\s*(?:''|"|s\b)/); return +m[1] + (sec ? +sec[1] / 60 : 0); }
+    return null;
+  }
+  /* Discussion générale (et autres prises de parole avant les articles) : orateurs inscrits et temps de parole */
+  function discussionGenerale(html) {
+    var out = [], i = String(html || "").indexOf('class="discussion-generale"');
+    if (i < 0) return out;
+    var bloc = html.slice(i, html.indexOf('class="subdivision-article"', i) > 0 ? html.indexOf('class="subdivision-article"', i) : i + 200000);
+    var re = /<li class="item">([\s\S]*?)<\/li>/g, li;
+    while ((li = re.exec(bloc))) {
+      var cols = li[1].match(/<(p|div)\s+class="col[^"]*"[^>]*>[\s\S]*?<\/\1>/g) || [];
+      var txt = cols.map(function (c) { return c.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\^/g, "").replace(/\s+/g, " ").trim(); });
+      if (!txt[0] || /^Total\b/i.test(txt[0])) continue;
+      out.push({ nom: txt[0], role: txt[1] || "", temps: txt[2] || "", minutes: minutesParole(txt[2]) });
+    }
+    return out;
+  }
+
   /* Orateurs inscrits sur chaque article, lus dans la page HTML du dérouleur : { id_subdivision: nombre } */
   function orateursHtml(html) {
     var out = {}, parts = String(html || "").split(/class="subdivision-article"/);
@@ -73,7 +95,8 @@
 
   /* Coûts nominaux : T[i] = minutes nominales écoulées avant le début de l'amendement i ; Tsub[s] = début de la subdivision s */
   function couts(d, params) {
-    var m = (params && params.minutes) || DEFAUT.minutes, t = 0, T = [], Tsub = [], fin = [];
+    // d.prealable : minutes de parole qui restent avant le premier article (discussion générale, motions…)
+    var m = (params && params.minutes) || DEFAUT.minutes, t = d.prealable || 0, T = [], Tsub = [], fin = [];
     d.subdivisions.forEach(function (s) {
       Tsub[s.idx] = t;
       if (s.article) t += m.article + m.orateur * (s.orateurs || 0);
@@ -171,6 +194,7 @@
       var h = heure(C.T[am.k]); h.enCours = prochain && am.k === prochain.k && Xnow >= C.T[am.k] - 0.01; res.amendements[am.k] = h;
     });
     d.subdivisions.forEach(function (s) { res.subdivisions[s.idx] = s.fin < Xnow - 0.01 ? { passe: true, t: now } : heure(Math.max(C.Tsub[s.idx], Xnow)); });
+    if (d.prealable && Xnow < d.prealable) res.prealable = { debut: heure(Xnow), fin: heure(d.prealable) };
     return res;
   }
 
@@ -238,5 +262,5 @@
     return out;
   }
 
-  return { DEFAUT: DEFAUT, deroule: deroule, orateursHtml: orateursHtml, cleArticle: cleArticle, cleSubdivision: cleSubdivision, couts: couts, estimer: estimer, avancer: avancer, ecart: ecart, plagesOdj: plagesOdj, plagesDefaut: plagesDefaut, decalageParis: decalageParis, dateParis: dateParis };
+  return { DEFAUT: DEFAUT, deroule: deroule, orateursHtml: orateursHtml, discussionGenerale: discussionGenerale, minutesParole: minutesParole, cleArticle: cleArticle, cleSubdivision: cleSubdivision, couts: couts, estimer: estimer, avancer: avancer, ecart: ecart, plagesOdj: plagesOdj, plagesDefaut: plagesDefaut, decalageParis: decalageParis, dateParis: dateParis };
 });

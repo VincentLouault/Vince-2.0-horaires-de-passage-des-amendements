@@ -251,9 +251,13 @@
       S.json = r[0];
       var html = r[1] || "";
       S.d = H.deroule(r[0], H.orateursHtml(html));
+      S.dg = H.discussionGenerale(html); S.dgFaits = {}; S.dgArticles = false;
+      var pm = html.match(/<p class="big font-aleo[^"]*">\s*((?:Mission|Compte spécial|Comptes spéciaux|Budget annexe)[^<]*?)\s*<\/p>/);
+      if (pm) { S.mission = T.canon(pm[1]); t.mission = S.mission; }
+      appliquerGroupes(); completerGroupes();
       var plat = T.canon(html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " "));
       var mm = plat.match(/(Seconde partie|Première partie)\s+(.{3,160}?)\s+(1ère lecture|Nouvelle lecture|\d+e lecture|Lecture définitive)/);
-      if (mm) { S.mission = mm[2]; t.mission = mm[2]; }
+      if (mm && !S.mission) { S.mission = mm[2]; t.mission = mm[2]; }
       S.cadence = r[2] && r[2].minutes ? r[2] : H.DEFAUT;
       var ig = r[0].info_generales || {};
       t.titre = t.titre || ig.intituleLoi; t.lecture = ig.lecture; t.idtxt = ig.idtxt;
@@ -337,15 +341,20 @@
       (r || []).forEach(function (p) {
         var d = p[0] || "", lp = p[1] || "", st = +((lp.match(/starttime="(\d+)"/) || [])[1] || 0); if (!st) return;
         var tc = {}; lp.replace(/<synchro nid="\d+" id="(\d+)" timecode="(\d+)"/g, function (_, id, t) { tc[id] = +t; return _; });
-        var dansTexte = false, mt = motsDe(S.texte.titre + " " + (S.mission || ""));
+        var dansTexte = false, dansDG = false, mt = motsDe(S.texte.titre + " " + (S.mission || ""));
         d.replace(/<chapter id="(\d+)" label="([^"]*)"[\s\S]*?name="type" value="(\w+)"/g, function (_, id, lab, ty) {
           lab = T.decoder(lab);
           if (ty === "TI" && /\(Discussion|Explications de vote|Vote sur l|^Projet de loi|^Proposition de loi/.test(lab)) {
             var m2 = motsDe(lab.split("(")[0]);
-            dansTexte = m2.filter(function (w) { return mt.indexOf(w) >= 0; }).length >= Math.min(2, m2.length) && !/Discussion générale|Explications de vote|Vote sur l/.test(lab);
+            var ceTexte = m2.filter(function (w) { return mt.indexOf(w) >= 0; }).length >= Math.min(2, m2.length);
             // loi de finances : le chapitre doit nommer la mission affichée
-            if (dansTexte && S.mission) { var mm2 = motsDe(S.mission.replace(/^(Mission|Compte spécial|Budget annexe)\s*/i, "")); dansTexte = mm2.filter(function (w) { return m2.indexOf(w) >= 0; }).length >= Math.min(2, mm2.length); }
+            if (ceTexte && S.mission) { var mm2 = motsDe(S.mission.replace(/^(Mission|Compte spécial|Comptes spéciaux|Budget annexe)\s*/i, "")); ceTexte = mm2.filter(function (w) { return m2.indexOf(w) >= 0; }).length >= Math.min(2, mm2.length); }
+            dansTexte = ceTexte && !/Discussion générale|Explications de vote|Vote sur l/.test(lab);
+            dansDG = ceTexte && /Discussion générale|Examen des crédits/.test(lab);
+            if (dansTexte && /Discussion des articles/.test(lab)) S.dgArticles = true;
           }
+          // orateurs de la discussion générale déjà passés à la tribune (sommaire du direct)
+          if (ty === "IN" && dansDG) { var f = famSen(lab); if (f) S.dgFaits[f] = st * 1000 + (tc[id] || 0); }
           if (ty === "AR" && dansTexte && tc[id] != null) { var s = subdivisionDe(lab); if (s != null) obs.push({ t: st * 1000 + tc[id], sub: s, source: "vidéo" }); }
           return _;
         });
@@ -378,6 +387,20 @@
     out.sort(function (a, b) { return a.t - b.t; });
     return out;
   }
+  /* Temps de parole restant avant le premier article : orateurs de la discussion générale pas encore passés
+     (d'après le sommaire du direct), ministre compris ; rien dès que les articles ou les amendements ont commencé. */
+  function famSen(s) { var m = String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[A-Z][A-Z'’-]+(?:\s+[A-Z][A-Z'’-]+)*/g) || []; m = m.filter(function (x) { return !/^(MM?E?S?|M)$/.test(x); }); return m.length ? m[0] : ""; }
+  function tempsAvantArticles() {
+    if (!S.dg || !S.dg.length || S.dgArticles || S.d.amendements.some(function (a) { return a.sort; }) || S.courant && trouverNum(S.courant)) { S.dgReste = null; return 0; }
+    var reste = 0, n = 0;
+    S.dg.forEach(function (o) {
+      if (S.dgFaits && S.dgFaits[famSen(o.nom)]) return;
+      n++; reste += o.minutes != null ? o.minutes : /ministre|secr[ée]taire d'[ée]tat|gouvernement/i.test(o.role) ? 10 : 5;
+    });
+    if (!S.dg.some(function (o) { return /ministre|secr[ée]taire d'[ée]tat/i.test(o.role); })) reste += 10; // réponse du Gouvernement
+    S.dgReste = { orateurs: n, minutes: reste };
+    return reste * 1.1; // passages au pupitre, rappels au règlement
+  }
   function calculer() {
     if (!S.d) return;
     var obs = observations(), courant = S.courant ? trouverNum(S.courant) : null;
@@ -385,11 +408,14 @@
     // l'heure du marqueur actuel : connue si on l'a vu changer (appareil ou journal)
     var deb = courant ? obs.filter(function (o) { return o.k === courant.k && o.quoi === "debut"; }).pop() : null;
     if (courant && !deb && S.courantDepuis && Date.now() - S.courantDepuis < 4 * 3600000 && obs.length) obs.push({ t: S.courantDepuis, k: courant.k, quoi: "debut", source: "marqueur" });
+    S.d.prealable = tempsAvantArticles();
     S.est = H.estimer(S.d, obs, { params: S.cadence, plages: S.plages, facteurTexte: f || 1, courant: courant ? courant.k : null });
     S.est.obsUtiles = obs.length;
     if (!S.listeOk || S.relister) { S.listeOk = true; S.relister = false; dessinerListe(); }
     dessinerDirect();
     dessinerHeures();
+    rendreSuivi();
+    verifierAlertes();
   }
 
 
@@ -445,6 +471,12 @@
   /* Heures de passage estimées par article (panneau doré, comme dans le Dérouleur) */
   function dessinerArticles() {
     var e = S.est, tb = vider($("art-body")), n = 0, nAm = 0;
+    if (e.prealable && S.dgReste) {
+      tb.appendChild(h("tr", { class: "cur" }, [h("td", null, [h("strong", { class: "art-num" }, "Discussion générale"), h("span", { class: "sub2" }, S.dgReste.orateurs + " orateur" + (S.dgReste.orateurs > 1 ? "s" : "") + " restant" + (S.dgReste.orateurs > 1 ? "s" : "") + " · " + Math.round(S.dgReste.minutes) + " min de temps de parole")]),
+        h("td", { class: "num" }, "—"), h("td", { class: "num" }, "—"), h("td", { class: "num" }, String(S.dgReste.orateurs)),
+        h("td", { class: "c-passage" }, [h("span", { class: "h-passage" }, heureLisible(e.prealable.debut.t)), h("span", { class: "h-four" }, " " + fourchette(e.prealable.debut.bas, e.prealable.debut.haut))]),
+        h("td", null, heureLisible(e.prealable.fin.t))]));
+    }
     S.d.subdivisions.forEach(function (s) {
       var x = e.subdivisions[s.idx], rest = s.amendements.filter(function (a) { return !a.sort; });
       if (!x || x.passe || (!rest.length && !s.article)) return;
@@ -466,6 +498,181 @@
     table.querySelectorAll("tbody tr").forEach(function (tr) { [].forEach.call(tr.children, function (td, i) { if (ths[i] && !td.hasAttribute("colspan")) td.setAttribute("data-label", ths[i]); }); });
   }
 
+
+  /* ---------- Mes sénateurs (favoris), comme dans le Dérouleur « En Séance » ----------
+     Même enregistrement que le Dérouleur (même adresse github.io) : les favoris choisis dans l'un apparaissent dans l'autre. */
+  var REGLES_G = [[/socialiste/i, "SER"], [/crce|kanaky/i, "CRCE-K"], [/rassemblement des d[ée]mocrates/i, "RDPI"], [/union centriste/i, "UCI"],
+    [/ind[ée]pendants\s*-\s*r[ée]publique|^les ind[ée]pendants/i, "LIRT"], [/union nationale/i, "UNT"], [/r[ée]publicains/i, "LR"],
+    [/[ée]cologiste\s*-\s*solidarit/i, "GEST"], [/rassemblement d[ée]mocratique et social/i, "RDSE"], [/non[- ]inscrit|aucun groupe/i, "NI"]];
+  function acronyme(l) { var x = String(l || "").replace(/^(du |de la |des )?groupe\s+/i, ""); for (var i = 0; i < REGLES_G.length; i++) if (REGLES_G[i][0].test(x)) return REGLES_G[i][1]; return x || null; }
+  S.groupes = lsGet("v2.groupes", {});
+  lire("data/groupes.json", { json: true, pas: 86400000 }).then(function (g) { Object.keys(g || {}).forEach(function (k) { if (!(k in S.groupes)) S.groupes[k] = g[k]; }); appliquerGroupes(); if (S.d) dessinerListe(); }, function () {});
+  function slugDe(a) { return (a.urlAuteur || "").replace(/\.html$/, "").replace(/^.*\//, ""); }
+  function appliquerGroupes() {
+    if (!S.d) return;
+    S.d.amendements.forEach(function (a) {
+      if (/gouvernement/i.test(a.auteur)) a.g = "Gouvernement"; else if (/commission/i.test(a.auteur)) a.g = "Commission";
+      else { var sl = slugDe(a); if (sl && S.groupes[sl]) a.g = S.groupes[sl]; }
+    });
+  }
+  /* Groupe des sénateurs absents de la table : lu sur leur fiche du Sénat (25 par passage, gardé sur l'appareil) */
+  function completerGroupes() {
+    if (!S.d) return;
+    var manquants = {}; S.d.amendements.forEach(function (a) { var sl = slugDe(a); if (!a.g && sl && !(sl in S.groupes)) manquants[sl] = 1; });
+    var l = Object.keys(manquants).slice(0, 25); if (!l.length) return;
+    Promise.all(l.map(function (sl) {
+      return lire(SENAT + "/senateur/" + sl + ".html", { pas: 86400000 }).then(function (pg) {
+        var t = String(pg || "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+        var m = t.match(/(Membre du|(?:Vice-)?Pr[ée]sidente? du|Apparent[ée]e? au|Rattach[ée]e?(?: administrativement)? au)\s+(groupe .+?)(?:\s+Contact|\s+Circonscription|\s+Place dans|$)/);
+        S.groupes[sl] = m ? acronyme(m[2]) : (/non[- ]inscrit/i.test(t) ? "NI" : null);
+      }, function () {});
+    })).then(function () { lsSet("v2.groupes", S.groupes); appliquerGroupes(); dessinerListe(); });
+  }
+  var SUIVI = lsGet("derouleur.suivi", null) || {};
+  if (typeof SUIVI === "string") { try { SUIVI = JSON.parse(SUIVI); } catch (e) { SUIVI = {}; } }
+  SUIVI.noms = SUIVI.noms || {}; SUIVI.groupes = SUIVI.groupes || []; SUIVI.seuils = SUIVI.seuils || [10, 3];
+  if (SUIVI.son === undefined) SUIVI.son = true;
+  function sauverSuivi() { lsSet("derouleur.suivi", SUIVI); }
+  function plainS(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  function cleSen(nom) { return plainS(nom).replace(/^(m|mme|mmes|mm)\.?\s+/, "").replace(/\s+/g, " ").trim(); }
+  function b64e(t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function b64d(t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return decodeURIComponent(escape(atob(t))); }
+  (function () { // favoris reçus par lien (#suivi=…), au même format que le Dérouleur
+    var m = location.hash.match(/[#&]suivi=([A-Za-z0-9_-]+)/); if (!m) return;
+    try { var d = JSON.parse(b64d(m[1])); SUIVI.noms = d.n || {}; SUIVI.groupes = d.g || []; if (d.s) SUIVI.seuils = d.s; sauverSuivi(); S.importSuivi = true; } catch (e) {}
+    try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {}
+  })();
+  function estSuivi(a) {
+    if (!a || !a.auteur) return false;
+    if (SUIVI.noms[cleSen(a.auteur)]) return true;
+    var f = famSen(a.auteur); if (f && Object.keys(SUIVI.noms).some(function (k) { return famSen(SUIVI.noms[k]) === f; })) return true;
+    return !!a.g && SUIVI.groupes.indexOf(a.g) >= 0;
+  }
+  function nbSuivis() { return Object.keys(SUIVI.noms).length + SUIVI.groupes.length; }
+  /* rang d'un amendement à venir : nombre d'amendements à examiner avant lui (0 = en discussion) */
+  function rangs() {
+    // sans marqueur en direct, le prochain amendement n'est pas encore en discussion : il est au rang 1
+    var r = {}, pro = enCoursAm(), i = enDirect() && S.courant && trouverNum(S.courant) && !S.d.prealable ? 0 : 1, depart = false;
+    S.d.amendements.forEach(function (a) { if (a.sort) return; if (pro && a.k === pro.k) depart = true; if (!pro || depart) r[a.k] = i++; });
+    return r;
+  }
+  var AUDIO = null;
+  function audio() { try { if (!AUDIO) AUDIO = new (window.AudioContext || window.webkitAudioContext)(); if (AUDIO.state === "suspended") AUDIO.resume(); } catch (e) { AUDIO = null; } return AUDIO; }
+  document.addEventListener("click", function () { audio(); }, { once: true });
+  function bip() {
+    var ac = audio(); if (!ac) return;
+    [0, 0.28].forEach(function (dl) {
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + dl;
+      o.type = "sine"; o.frequency.value = 880; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.start(t); o.stop(t + 0.25);
+    });
+  }
+  function alerter(titre, corps, cle) {
+    var el = h("div", { class: "alerte" }, [h("button", { type: "button", class: "x", title: "Fermer", onclick: function () { el.remove(); } }, "×"), h("b", null, titre), h("p", null, corps)]);
+    $("alertes").appendChild(el);
+    if (SUIVI.son) bip();
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    try { if (SUIVI.notif && "Notification" in window && Notification.permission === "granted") new Notification(titre, { body: corps, tag: cle }); } catch (e) {}
+  }
+  var ALERTES = lsGet("v2.alertes", {});
+  function verifierAlertes() {
+    if (S.importSuivi) { S.importSuivi = false; var li = Object.keys(SUIVI.noms).map(function (k) { return SUIVI.noms[k]; }).concat(SUIVI.groupes.map(function (g) { return "groupe " + g; })); var al = h("div", { class: "alerte ok" }, [h("button", { type: "button", class: "x", onclick: function () { al.remove(); } }, "×"), h("b", null, "Favoris enregistrés sur cet appareil"), h("p", null, li.length ? li.join(", ") : "Aucun sénateur suivi.")]); $("alertes").appendChild(al); setTimeout(function () { al.remove(); }, 8000); }
+    if (!nbSuivis() || !S.est || !S.texte || !S.texte.aujourdhui || S.d.prealable > 0) return; // pas d'alerte avant la fin de la discussion générale
+    var now = Date.now();
+    if (S.plages.length && !S.plages.some(function (p) { return now >= p.a - 15 * 60000 && now < p.b; })) return;
+    var R = rangs(), seuils = SUIVI.seuils.filter(function (x) { return x >= 0; }).sort(function (x, y) { return y - x; }), cleT = cleTexte(), maj = false;
+    S.d.amendements.forEach(function (a) {
+      if (a.sort || !estSuivi(a) || R[a.k] == null) return;
+      var rg = R[a.k], franchis = seuils.filter(function (n) { return rg <= n; }); if (!franchis.length) return;
+      var neufs = franchis.filter(function (n) { return !ALERTES[cleT + "|" + a.num + "|" + n]; }); if (!neufs.length) return;
+      franchis.forEach(function (n) { ALERTES[cleT + "|" + a.num + "|" + n] = now; }); maj = true;
+      var x = S.est.amendements[a.k], quand = rg === 0 ? "en discussion maintenant" : rg === 1 ? "c'est le prochain amendement" : "dans " + rg + " amendements";
+      var vers = rg > 0 && x && !x.passe ? " (vers " + heureLisible(x.t) + ", " + fourchette(x.bas, x.haut) + ")" : "";
+      alerter("Amendement n° " + a.num + " : " + quand, a.auteur + (a.g ? " (" + a.g + ")" : "") + " · " + S.d.subdivisions[a.sub].libelle + vers + ". C'est le moment de prévenir le sénateur.", cleT + "|" + a.num);
+    });
+    if (maj) { Object.keys(ALERTES).forEach(function (k) { if (now - ALERTES[k] > 3 * 86400000) delete ALERTES[k]; }); lsSet("v2.alertes", ALERTES); }
+  }
+  function rendreSuivi() {
+    var bar = vider($("suivi-bar")), n = nbSuivis(); if (!S.d) return;
+    var R = rangs(), siens = S.d.amendements.filter(function (a) { return !a.sort && estSuivi(a); }), pS = siens[0], xS = pS && S.est ? S.est.amendements[pS.k] : null;
+    var chips = h("span", { class: "chips" });
+    Object.keys(SUIVI.noms).forEach(function (k) { chips.appendChild(h("span", { class: "chip" }, SUIVI.noms[k])); });
+    SUIVI.groupes.forEach(function (g) { chips.appendChild(h("span", { class: "chip g" }, "groupe " + g)); });
+    bar.appendChild(h("span", { class: "sb-titre" }, "★ Mes sénateurs"));
+    bar.appendChild(n ? chips : h("span", { class: "sb-vide" }, "Choisissez des sénateurs ou un groupe : leurs amendements seront surlignés, avec leur heure de passage, et vous serez prévenu avant leur passage."));
+    if (n) bar.appendChild(h("span", { class: "sb-info" }, siens.length ? siens.length + " amendement" + (siens.length > 1 ? "s" : "") + " à venir · prochain : n° " + pS.num +
+      (R[pS.k] === 0 ? ", en discussion" : R[pS.k] != null ? " dans " + R[pS.k] + " amendement" + (R[pS.k] > 1 ? "s" : "") : "") + (xS && !xS.passe && R[pS.k] !== 0 ? ", vers " + heureLisible(xS.t) + " (" + fourchette(xS.bas, xS.haut) + ")" : "") : "aucun amendement à venir sur ce texte"));
+    var actions = h("span", { class: "sb-actions" });
+    if (n) actions.appendChild(h("button", { type: "button", class: "btn" + (SUIVI.seul ? " on" : ""), onclick: function () { SUIVI.seul = !SUIVI.seul; sauverSuivi(); rendreSuivi(); dessinerListe(); } }, SUIVI.seul ? "Tout afficher" : "Seulement leurs amendements"));
+    actions.appendChild(h("button", { type: "button", class: "btn primary", onclick: function () { var p = $("suivi-panel"); if (p.classList.contains("hidden")) { construirePanneau(); p.classList.remove("hidden"); } else p.classList.add("hidden"); } }, n ? "Modifier" : "Choisir"));
+    bar.appendChild(actions);
+  }
+  function apresChangement() { sauverSuivi(); rendreSuivi(); dessinerListe(); }
+  function construirePanneau() {
+    var p = vider($("suivi-panel")); if (!S.d) return;
+    var auteurs = {};
+    S.d.amendements.forEach(function (a) { if (!a.auteur || a.g === "Gouvernement" || a.g === "Commission") return; var k = cleSen(a.auteur); auteurs[k] = auteurs[k] || { nom: a.auteur, g: a.g, n: 0, r: 0 }; auteurs[k].n++; if (!a.sort) auteurs[k].r++; });
+    Object.keys(SUIVI.noms).forEach(function (k) { if (!auteurs[k]) auteurs[k] = { nom: SUIVI.noms[k], g: null, n: 0, r: 0 }; });
+    var cles = Object.keys(auteurs).sort(function (x, y) { var sx = !!SUIVI.noms[x], sy = !!SUIVI.noms[y]; if (sx !== sy) return sx ? -1 : 1; return x < y ? -1 : 1; });
+    var liste = h("div", { class: "sp-liste" });
+    function remplir(q) {
+      vider(liste); q = plainS(q || "");
+      cles.filter(function (k) { return !q || k.indexOf(q) >= 0 || plainS(auteurs[k].g || "").indexOf(q) >= 0; }).forEach(function (k) {
+        var A = auteurs[k], cb = h("input", { type: "checkbox" }); cb.checked = !!SUIVI.noms[k];
+        cb.onchange = function () { if (cb.checked) SUIVI.noms[k] = A.nom; else delete SUIVI.noms[k]; apresChangement(); };
+        liste.appendChild(h("label", { class: "sp-item" }, [cb, h("span", null, A.nom), A.g ? h("span", { class: "grp" }, A.g) : null, h("span", { class: "sp-n" }, A.n ? A.n + " amendement" + (A.n > 1 ? "s" : "") + (A.r ? " · " + A.r + " à venir" : "") : "pas sur ce texte")]));
+      });
+    }
+    var rech = h("input", { type: "search", placeholder: "Rechercher un sénateur ou un groupe…", class: "sp-rech" });
+    rech.oninput = function () { remplir(rech.value); };
+    remplir("");
+    var gr = h("div", { class: "sp-groupes" }), gs = {};
+    S.d.amendements.forEach(function (a) { if (a.g && a.g !== "Gouvernement" && a.g !== "Commission") gs[a.g] = 1; });
+    SUIVI.groupes.forEach(function (g) { gs[g] = 1; });
+    Object.keys(gs).sort().forEach(function (g) {
+      var cb = h("input", { type: "checkbox" }); cb.checked = SUIVI.groupes.indexOf(g) >= 0;
+      cb.onchange = function () { SUIVI.groupes = SUIVI.groupes.filter(function (x) { return x !== g; }); if (cb.checked) SUIVI.groupes.push(g); apresChangement(); };
+      gr.appendChild(h("label", { class: "sp-g" }, [cb, " " + g]));
+    });
+    var s1 = h("input", { type: "number", min: "0", max: "200", value: String(SUIVI.seuils[0] != null ? SUIVI.seuils[0] : 10) });
+    var s2 = h("input", { type: "number", min: "0", max: "200", value: String(SUIVI.seuils[1] != null ? SUIVI.seuils[1] : 3) });
+    function majSeuils() { SUIVI.seuils = [parseInt(s1.value, 10), parseInt(s2.value, 10)].filter(function (x) { return !isNaN(x) && x >= 0; }); sauverSuivi(); }
+    s1.onchange = majSeuils; s2.onchange = majSeuils;
+    var son = h("input", { type: "checkbox" }); son.checked = !!SUIVI.son; son.onchange = function () { SUIVI.son = son.checked; sauverSuivi(); if (son.checked) bip(); };
+    var etatNotif = h("span", { class: "sp-etat" });
+    function majEtat() {
+      if (!("Notification" in window)) etatNotif.textContent = "notifications non disponibles sur cet appareil (sur iPhone : ajouter la page à l'écran d'accueil)";
+      else etatNotif.textContent = Notification.permission === "granted" ? (SUIVI.notif ? "notifications activées" : "notifications autorisées mais désactivées") : Notification.permission === "denied" ? "notifications refusées dans le navigateur" : "notifications non activées";
+    }
+    majEtat();
+    var bNotif = h("button", { type: "button", class: "btn", onclick: function () {
+      audio(); if (!("Notification" in window)) return;
+      if (SUIVI.notif && Notification.permission === "granted") { SUIVI.notif = false; sauverSuivi(); majEtat(); bNotif.textContent = "Activer les notifications"; return; }
+      Notification.requestPermission().then(function (r) { SUIVI.notif = r === "granted"; sauverSuivi(); majEtat(); bNotif.textContent = SUIVI.notif ? "Désactiver les notifications" : "Activer les notifications"; });
+    } }, SUIVI.notif ? "Désactiver les notifications" : "Activer les notifications");
+    var etatLien = h("span", { class: "sp-etat" });
+    p.appendChild(h("div", { class: "sp-col" }, [h("h4", null, "Sénateurs"), rech, liste]));
+    p.appendChild(h("div", { class: "sp-col" }, [
+      h("h4", null, "Groupes"), gr,
+      h("h4", null, "Alertes"),
+      h("p", { class: "sp-seuils" }, ["Me prévenir quand un de leurs amendements est à ", s1, " puis à ", s2, " amendements du passage (avec son heure estimée)."]),
+      h("label", { class: "sp-g" }, [son, " Son"]),
+      h("div", { class: "sp-notif" }, [bNotif, etatNotif]),
+      h("h4", null, "Sur mes autres appareils"),
+      h("p", { class: "sp-seuils", style: "line-height:1.45" }, "Envoyez-vous ce lien et ouvrez-le une fois sur l'autre appareil : vos favoris et vos seuils d'alerte y seront enregistrés. Les favoris sont partagés avec le Dérouleur « En Séance » sur le même appareil."),
+      h("div", { class: "sp-notif" }, [h("button", { type: "button", class: "btn primary", onclick: function () {
+        var url = location.href.split("#")[0].split("?")[0] + "#suivi=" + b64e(JSON.stringify({ n: SUIVI.noms, g: SUIVI.groupes, s: SUIVI.seuils }));
+        if (navigator.share) { navigator.share({ title: "Mes sénateurs – Vince 2.0", url: url }).catch(function () {}); return; }
+        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { etatLien.textContent = "Lien copié : collez-le dans un message à vous-même."; }, function () { window.prompt("Copiez ce lien :", url); });
+      } }, "Envoyer mes favoris vers un autre appareil"), etatLien]),
+      h("div", { class: "sp-bas" }, [
+        h("button", { type: "button", class: "btn", onclick: function () { audio(); alerter("Essai d'alerte", "Voici à quoi ressemblera une alerte avant le passage d'un amendement suivi.", "essai"); } }, "Tester l'alerte"),
+        h("button", { type: "button", class: "btn", onclick: function () { if (window.confirm("Retirer tous les sénateurs et groupes suivis ?")) { SUIVI.noms = {}; SUIVI.groupes = []; SUIVI.seul = false; apresChangement(); construirePanneau(); } } }, "Tout retirer"),
+        h("button", { type: "button", class: "btn primary", onclick: function () { $("suivi-panel").classList.add("hidden"); } }, "Fermer")]),
+      h("p", { class: "sp-note" }, "Choix enregistré dans ce navigateur. Les alertes fonctionnent tant que la page est ouverte.")]));
+  }
+
   /* ---------- 7. Le Dérouleur : tableau des amendements et heures de passage ---------- */
   var RANGS = {};
   function passeFiltre(a) {
@@ -474,7 +681,8 @@
     if (st === "avenir" && a.sort) return false;
     if (st === "passe" && !a.sort) return false;
     if (num && base(a.num).indexOf(num) !== 0 && base(a.num).replace(/^[IV]+-/, "").indexOf(num) !== 0) return false;
-    if (q && (a.auteur || "").toLowerCase().indexOf(q) < 0) return false;
+    if (q && ((a.auteur || "") + " " + (a.g || "")).toLowerCase().indexOf(q) < 0) return false;
+    if (SUIVI.seul && nbSuivis() && !estSuivi(a)) return false;
     return true;
   }
   function libArticle(lib) {
@@ -511,11 +719,12 @@
   function ligne(tb, a, mode) {
     var s = S.d.subdivisions[a.sub], pro = enCoursAm(), estCour = pro && a.k === pro.k && mode === "cours";
     var url = SENAT + "/amendements/" + S.texte.session + "/" + S.texte.numero + "/" + (a.url || "Amdt_" + base(a.num) + ".html");
-    var tr = h("tr", { class: (estCour ? "cur" : a.dc ? "dcrow" : "") || null, "data-k": a.k }, [
+    var suivi = estSuivi(a);
+    var tr = h("tr", { class: [(estCour ? "cur" : a.dc ? "dcrow" : ""), suivi ? "suivi" : ""].join(" ").trim() || null, "data-k": a.k }, [
       h("td", null, [estCour && enDirect() ? h("span", { class: "fleche", "aria-label": "Amendement en discussion" }, "➤") : null].concat(libArticle(s.libelle.replace(/\s*\(appelé en priorité\)/, ""))).concat([a.alinea ? h("span", { class: "sub2" }, a.alinea.replace(/^Al\.\s*/, "alinéa ").replace(/^Réd\. glob\./, "rédaction globale")) : null])),
       h("td", { class: "n" }, [h("a", { href: url, target: "_blank", rel: "noopener", title: "Ouvrir l'amendement sur senat.fr" }, a.num), a.sous ? h("span", { class: "tag sa" }, "sous-amdt") : null,
         a.dc ? h("span", { class: "sub2 sub-dc" }, "discussion commune") : a.ident ? h("span", { class: "sub2 sub-id" }, "identiques") : null]),
-      h("td", null, a.auteur || "—"),
+      h("td", null, [suivi ? h("span", { class: "etoile", title: "Sénateur ou groupe suivi" }, "★ ") : null, a.auteur || "—", a.g ? h("span", { class: "sub2" }, a.g) : null]),
       h("td", { class: "c-heure", id: "h-" + a.k }, "…"),
       h("td", { class: "c-four", id: "f-" + a.k }, ""),
       h("td", null, a.sort ? pillSort(a.sort) : estCour ? h("span", { class: "pill encours" }, enDirect() ? "En discussion" : "Prochain") : h("span", { class: "pill aexam" }, "À examiner"))
