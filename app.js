@@ -80,18 +80,98 @@
     });
   }
   function libelleJour(aaaammjj) { return FMT_J.format(new Date(Date.UTC(+aaaammjj.slice(0, 4), +aaaammjj.slice(4, 6) - 1, +aaaammjj.slice(6, 8), 12))); }
-  function remplirChoix() {
-    var sel = vider($("choix-texte"));
-    if (!S.textes.length) sel.appendChild(h("option", { value: "" }, "Aucun texte inscrit cette semaine"));
-    else sel.appendChild(h("option", { value: "auto" }, "● Suivre automatiquement le texte en séance" + (S.suiviAuto && S.texte ? " — " + (S.texte.titre || "n° " + S.texte.numero) + (S.texte.mission ? " (" + S.texte.mission + ")" : "") : "")));
-    S.textes.forEach(function (t, i) {
-      sel.appendChild(h("option", { value: String(i) }, (t.aujourdhui ? "Aujourd'hui · " : libelleJour(t.jour) + " · ") + (t.titre || "Texte n° " + t.numero) + (t.ld !== "liste_discussion" ? " (" + (t.mission || "partie " + t.ld.replace("liste_discussion_", "")) + ")" : "")));
-    });
-    if (S.texte && S.suiviAuto && S.textes.length) sel.value = "auto";
-    else if (S.texte) {
-      var k = S.textes.findIndex(function (t) { return t.session === S.texte.session && t.numero === S.texte.numero && t.ld === S.texte.ld; });
-      if (k >= 0) sel.value = String(k); else { sel.appendChild(h("option", { value: "x" }, S.texte.titre || "Texte n° " + S.texte.numero)); sel.value = "x"; }
+  function remplirChoix() { dessinerCalendrier(); }
+
+  /* ---------- Calendrier des séances (comme le Dérouleur « En Séance ») ---------- */
+  var MOISC = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  S.cal = { jours: {}, lus: {}, mois: null };
+  function cleJ(y, m, d) { return y + String(m + 1).padStart(2, "0") + String(d).padStart(2, "0"); }
+  function anSession() { var j = jourSeance(), y = +j.slice(0, 4), m = +j.slice(4, 6) - 1; return m >= 9 ? y : y - 1; }
+  /* Textes de chaque jour du mois affiché (pages « En séance » du Sénat ; les jours passés depuis plus de 3 jours sont gardés sur l'appareil) */
+  function chargerMois(y, m) {
+    var auj = jourSeance(), nbj = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), file = [];
+    for (var d = 1; d <= nbj; d++) {
+      var k = cleJ(y, m, d); if (S.cal.lus[k]) continue;
+      var stable = k < cleJourParis(Date.now() - 3 * 86400000), c = stable ? lsGet("ac.jour." + k, null) : null;
+      if (c) { S.cal.jours[k] = c; S.cal.lus[k] = 1; continue; }
+      if (k > cleJourParis(Date.now() + 21 * 86400000)) { S.cal.lus[k] = 1; continue; }
+      file.push({ k: k, stable: stable });
     }
+    var pos = 0;
+    function suivant() {
+      if (pos >= file.length) return Promise.resolve();
+      var f = file[pos++];
+      return textesDuJour(f.k).then(function (tx) { S.cal.jours[f.k] = tx; S.cal.lus[f.k] = 1; if (f.stable) lsSet("ac.jour." + f.k, tx); return suivant(); });
+    }
+    var fils = []; for (var i = 0; i < 8; i++) fils.push(suivant());
+    return Promise.all(fils).then(dessinerCalendrier);
+  }
+  function dessinerCalendrier() {
+    var v = $("rub-venir"); if (!v) return;
+    var auj = jourSeance(), an = anSession();
+    if (!S.cal.mois) S.cal.mois = { y: +auj.slice(0, 4), m: +auj.slice(4, 6) - 1 };
+    S.textes.forEach(function (t) { var k = t.jour; if (!S.cal.jours[k]) S.cal.jours[k] = []; if (!S.cal.jours[k].some(function (x) { return x.session === t.session && x.numero === t.numero && x.ld === t.ld; })) S.cal.jours[k].push(t); });
+    var cy = S.cal.mois.y, cm = S.cal.mois.m, premier = an * 12 + 9, dernier = (an + 1) * 12 + 5, idx = cy * 12 + cm;
+    function decaler(n) { var k2 = idx + n; if (k2 < premier || k2 > dernier) return; S.cal.mois = { y: Math.floor(k2 / 12), m: k2 % 12 }; dessinerCalendrier(); chargerMois(S.cal.mois.y, S.cal.mois.m); }
+    vider(v);
+    var tete = h("div", { class: "cal-tete" }, [
+      h("span", { class: "cal-titre" }, "Calendrier des séances"),
+      h("button", { type: "button", class: "cal-nav", "aria-label": "Mois précédent", disabled: idx <= premier ? "" : null, onclick: function () { decaler(-1); } }, "‹"),
+      h("span", { class: "cal-mois" }, MOISC[cm].charAt(0).toUpperCase() + MOISC[cm].slice(1) + " " + cy),
+      h("button", { type: "button", class: "cal-nav", "aria-label": "Mois suivant", disabled: idx >= dernier ? "" : null, onclick: function () { decaler(1); } }, "›"),
+      (cy * 12 + cm !== +auj.slice(0, 4) * 12 + +auj.slice(4, 6) - 1) ? h("button", { type: "button", class: "cal-auj", onclick: function () { S.cal.mois = null; dessinerCalendrier(); } }, "Aujourd'hui") : null,
+      !S.suiviAuto ? h("button", { type: "button", class: "tv-retour", title: "Revenir au texte en séance", onclick: revenirAuDirect }, "↩ Revenir au direct") : null]);
+    v.appendChild(tete);
+    var grille = h("div", { class: "cal-grille" });
+    ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"].forEach(function (x) { grille.appendChild(h("span", { class: "cal-js" }, x)); });
+    var decal0 = (new Date(Date.UTC(cy, cm, 1)).getUTCDay() + 6) % 7, nbj = new Date(Date.UTC(cy, cm + 1, 0)).getUTCDate();
+    for (var e0 = 0; e0 < decal0; e0++) grille.appendChild(h("span", { class: "cal-vide" }));
+    for (var d = 1; d <= nbj; d++) {
+      var k = cleJ(cy, cm, d), tx = S.cal.jours[k] || [];
+      if (!tx.length) { grille.appendChild(h("span", { class: "cal-j" + (k === auj ? " auj" : "") }, h("span", { class: "cal-num" }, String(d)))); continue; }
+      var etat = k < auj ? "passe" : k === auj ? "auj" : "futur";
+      var affiche = S.texte && tx.some(function (t) { return t.session === S.texte.session && t.numero === S.texte.numero && t.ld === S.texte.ld; });
+      var nTx = {}; tx.forEach(function (t) { nTx[t.session + t.numero] = 1; });
+      grille.appendChild(h("button", { type: "button", class: "cal-j seance " + etat + (affiche ? " affiche" : ""), title: "Voir les textes de ce jour", onclick: (function (k2, d2) { return function () { ouvrirJour(k2, d2); }; })(k, d) },
+        [h("span", { class: "cal-num" }, String(d)), h("span", { class: "cal-pts" }, Object.keys(nTx).slice(0, 3).map(function () { return h("i"); }))]));
+    }
+    v.appendChild(grille);
+    var lecture = false; for (var dd = 1; dd <= nbj; dd++) if (!S.cal.lus[cleJ(cy, cm, dd)]) lecture = true;
+    tete.appendChild(h("p", { class: "cal-leg" }, [h("i", { class: "lg passe" }), "examiné", h("i", { class: "lg auj" }), "aujourd'hui", h("i", { class: "lg futur" }), "à venir", h("i", { class: "lg affiche" }), "texte affiché", lecture ? h("span", { class: "cal-charge" }, " · lecture des jours…") : null]));
+    if (lecture && !S.cal.enLecture) { S.cal.enLecture = true; chargerMois(cy, cm).then(function () { S.cal.enLecture = false; }); }
+  }
+  function revenirAuDirect() { S.suiviAuto = true; fermerModale(); texteEnSeance().then(function (t) { if (t) ouvrir(t, true); else dessinerCalendrier(); }); }
+  function fermerModale() { var m = $("modale-scrutin"); if (m) m.remove(); document.documentElement.classList.remove("porte-ouverte"); document.removeEventListener("keydown", echapModale); }
+  function echapModale(e) { if (e.key === "Escape") fermerModale(); }
+  function ouvrirJour(k, d) {
+    fermerModale();
+    var auj = jourSeance(), tx = S.cal.jours[k] || [], cy = S.cal.mois.y, cm = S.cal.mois.m, dt = new Date(Date.UTC(cy, cm, d));
+    var lib = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"][dt.getUTCDay()] + " " + d + (d === 1 ? "er" : "") + " " + MOISC[cm] + " " + cy;
+    var corps = h("div", { class: "cal-liste" });
+    tx.forEach(function (t) {
+      var actif = S.texte && t.session === S.texte.session && t.numero === S.texte.numero && t.ld === S.texte.ld;
+      var nb = h("span", { class: "cal-nb" }, "… amendements");
+      lire(SENAT + "/enseance/" + t.session + "/" + t.numero + "/" + t.ld + ".json", { json: true, pas: 60000 }).then(function (j) {
+        var n = 0, r = 0; (j && j.Subdivisions || []).forEach(function (sd) { (sd.Amendements || []).forEach(function (a) { n++; if (!a.sort) r++; }); });
+        var l = n === 0 ? "aucun amendement" : n + " amendement" + (n > 1 ? "s" : "");
+        if (k >= auj && n) l += r ? (r < n ? " · " + r + " restant" + (r > 1 ? "s" : "") + " à examiner" : " à examiner") : " · tous examinés";
+        nb.textContent = l;
+      }, function () { nb.textContent = "amendements : non disponible"; });
+      var nomPartie = h("span", null, t.ld !== "liste_discussion" ? " – " + (t.mission || "…") : "");
+      if (t.ld !== "liste_discussion" && !t.mission) missionDe(t).then(function (m) { nomPartie.textContent = " – " + (m || "partie " + t.ld.replace("liste_discussion_", "")); });
+      corps.appendChild(h("button", { type: "button", class: "cal-txt" + (actif ? " affiche" : ""), onclick: function () {
+        fermerModale(); S.suiviAuto = false; t.aujourdhui = k === auj; window.scrollTo({ top: 0, behavior: "smooth" }); ouvrir(t);
+      } }, [h("span", { class: "l-titre" }, [t.titre || "Texte n° " + t.numero, nomPartie, actif ? h("span", { class: "tv-affiche" }, "affiché") : null]),
+        h("span", { class: "l-sous" }, ["n° " + t.numero + " (" + t.session + ") · ", nb, " · voir les heures de passage →"])]));
+    });
+    if (!tx.length) corps.appendChild(h("p", { class: "vide" }, "Aucun texte publié pour ce jour."));
+    var carte = h("div", { class: "scr-carte cal-carte", role: "dialog", "aria-modal": "true", "aria-label": "Séance du " + lib, onclick: function (e) { e.stopPropagation(); } }, [
+      h("button", { type: "button", class: "scr-fermer", "aria-label": "Fermer", onclick: fermerModale }, "×"),
+      h("div", { class: "scr-tete" }, [h("span", { class: "scr-badge cal-badge " + (k < auj ? "passe" : k === auj ? "auj" : "futur") }, k < auj ? "Séance passée" : k === auj ? "Aujourd'hui" : "Séance à venir"), h("span", { class: "scr-jour" }, lib.charAt(0).toUpperCase() + lib.slice(1))]),
+      h("p", { class: "cal-note" }, "Textes inscrits ce jour dans « En séance ». Un clic affiche leurs heures de passage."),
+      corps]);
+    document.body.appendChild(h("div", { class: "modale-scrutin", id: "modale-scrutin", onclick: fermerModale }, carte));
+    document.documentElement.classList.add("porte-ouverte"); document.addEventListener("keydown", echapModale);
   }
 
   /* Texte réellement en séance : le sommaire de la vidéo du direct a le dernier mot. */
@@ -109,11 +189,25 @@
           var mots = motsDe(titres[i]); if (mots.length < 2) continue;
           var best = null, score = 0;
           auj.forEach(function (t) { var s = motsDe(t.titre + " " + (t.mission || "")).filter(function (w) { return mots.indexOf(w) >= 0; }).length; if (s > score) { score = s; best = t; } });
-          if (best && score >= 2) return best;
+          if (best && score >= 2) { S.titreDirect = titres[i]; return best; }
         }
         return null;
       });
     }).catch(function () { return null; }).then(function (t) { return partieEnCours(t || auj[0], auj); });
+  }
+  /* Nom de la mission (lois de finances), lu dans la page du dérouleur ; gardé en mémoire */
+  S.missions = lsGet("ac.missions", {});
+  function missionDe(t) {
+    var cle = t.session + "/" + t.numero + "/" + t.ld;
+    if (t.ld === "liste_discussion") return Promise.resolve("");
+    if (S.missions[cle]) { t.mission = S.missions[cle]; return Promise.resolve(S.missions[cle]); }
+    return lire(SENAT + "/enseance/" + t.session + "/" + t.numero + "/" + t.ld + ".html", { pas: 3600000 }).then(function (html) {
+      var plat = T.canon(String(html || "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " "));
+      var mm = plat.match(/(Seconde partie|Première partie)\s+(.{3,160}?)\s+(1ère lecture|Nouvelle lecture|\d+e lecture|Lecture définitive)/);
+      var m = mm ? mm[2] : "";
+      if (m) { S.missions[cle] = m; t.mission = m; lsSet("ac.missions", S.missions); }
+      return m;
+    }, function () { return ""; });
   }
   /* Loi de finances : un dérouleur par mission. On retient la mission en cours d'examen (déjà entamée, pas finie),
      sinon la première de l'ordre du jour qui reste à examiner. */
@@ -121,12 +215,18 @@
     if (!t) return Promise.resolve(null);
     var parts = auj.filter(function (x) { return x.session === t.session && x.numero === t.numero; });
     if (parts.length < 2) return Promise.resolve(t);
+    var titre = S.titreDirect || "";
     return Promise.all(parts.map(function (x) {
-      return lire(SENAT + "/enseance/" + x.session + "/" + x.numero + "/" + x.ld + ".json", { json: true, pas: 25000 }).then(function (j) {
-        var n = 0, ex = 0; (j && j.Subdivisions || []).forEach(function (sd) { (sd.Amendements || []).forEach(function (a) { n++; if (a.sort) ex++; }); });
-        return { t: x, n: n, ex: ex };
-      }, function () { return { t: x, n: 0, ex: 0 }; });
+      return Promise.all([lire(SENAT + "/enseance/" + x.session + "/" + x.numero + "/" + x.ld + ".json", { json: true, pas: 25000 }), missionDe(x)]).then(function (rr) {
+        var j = rr[0], n = 0, ex = 0; (j && j.Subdivisions || []).forEach(function (sd) { (sd.Amendements || []).forEach(function (a) { n++; if (a.sort) ex++; }); });
+        return { t: x, n: n, ex: ex, mission: rr[1] };
+      }, function () { return { t: x, n: 0, ex: 0, mission: "" }; });
     })).then(function (r) {
+      // Le sommaire du direct nomme la mission en discussion : il a le dernier mot.
+      var mt = motsDe(titre.replace(/Projet de loi de finances[^|]*/i, ""));
+      var parSommaire = null, meilleur = 0;
+      r.forEach(function (x) { var sc = motsDe(x.mission).filter(function (w) { return mt.indexOf(w) >= 0; }).length; if (sc > meilleur) { meilleur = sc; parSommaire = x; } });
+      if (parSommaire) return parSommaire.t;
       var entame = r.filter(function (x) { return x.ex > 0 && x.ex < x.n; })[0];
       var reste = r.filter(function (x) { return x.ex < x.n; })[0];
       return (entame || reste || r[r.length - 1]).t;
@@ -240,7 +340,12 @@
         var dansTexte = false, mt = motsDe(S.texte.titre + " " + (S.mission || ""));
         d.replace(/<chapter id="(\d+)" label="([^"]*)"[\s\S]*?name="type" value="(\w+)"/g, function (_, id, lab, ty) {
           lab = T.decoder(lab);
-          if (ty === "TI" && /\(Discussion|Explications de vote|Vote sur l/.test(lab)) { var m2 = motsDe(lab.split("(")[0]); dansTexte = m2.filter(function (w) { return mt.indexOf(w) >= 0; }).length >= Math.min(2, m2.length) && /Discussion des articles/.test(lab); }
+          if (ty === "TI" && /\(Discussion|Explications de vote|Vote sur l|^Projet de loi|^Proposition de loi/.test(lab)) {
+            var m2 = motsDe(lab.split("(")[0]);
+            dansTexte = m2.filter(function (w) { return mt.indexOf(w) >= 0; }).length >= Math.min(2, m2.length) && !/Discussion générale|Explications de vote|Vote sur l/.test(lab);
+            // loi de finances : le chapitre doit nommer la mission affichée
+            if (dansTexte && S.mission) { var mm2 = motsDe(S.mission.replace(/^(Mission|Compte spécial|Budget annexe)\s*/i, "")); dansTexte = mm2.filter(function (w) { return m2.indexOf(w) >= 0; }).length >= Math.min(2, mm2.length); }
+          }
           if (ty === "AR" && dansTexte && tc[id] != null) { var s = subdivisionDe(lab); if (s != null) obs.push({ t: st * 1000 + tc[id], sub: s, source: "vidéo" }); }
           return _;
         });
@@ -430,19 +535,6 @@
   }
 
   /* ---------- 8. Événements et boucle ---------- */
-  $("choix-texte").addEventListener("change", function () {
-    if (this.value === "auto") { S.suiviAuto = true; texteEnSeance().then(function (t) { if (t) ouvrir(t, true); }); return; }
-    var t = S.textes[+this.value]; if (t) { S.suiviAuto = false; ouvrir(t); }
-  });
-  function ouvrirSaisie() {
-    var v = $("autre-texte").value.trim(), m = v.match(/^(\d{4})\s*[-–]\s*(\d{4})\s*\/\s*(\d+)$/) || v.match(/^(\d+)$/);
-    if (!m) { $("autre-texte").focus(); return; }
-    var t = m.length > 2 ? { session: m[1] + "-" + m[2], numero: m[3] } : { session: sessionCourante(), numero: m[1] };
-    t.ld = "liste_discussion"; t.titre = ""; S.suiviAuto = false; ouvrir(t);
-  }
-  function sessionCourante() { var d = new Date(), y = d.getFullYear(); return d.getMonth() >= 9 ? y + "-" + (y + 1) : (y - 1) + "-" + y; }
-  $("ouvrir-texte").addEventListener("click", ouvrirSaisie);
-  $("autre-texte").addEventListener("keydown", function (e) { if (e.key === "Enter") ouvrirSaisie(); });
   ["f-article", "f-statut", "f-num", "f-q"].forEach(function (id) { $(id).addEventListener("input", dessinerListe); });
   $("f-reset").addEventListener("click", function () { ["f-article", "f-statut", "f-num", "f-q"].forEach(function (id) { $(id).value = ""; }); dessinerListe(); });
   $("btn-direct-ancre").addEventListener("click", function () { $("s-amendements").scrollIntoView({ behavior: "smooth" }); setTimeout(function () { centrer(true); }, 400); });

@@ -158,7 +158,8 @@
       rythmeHoraire: null, sigmaRythme: sk, ancre: ancre };
     // rythme affiché : amendements par heure au rythme estimé
     var nRest = d.amendements.filter(function (x) { return !x.sort; }).length, nomRest = Math.max(0, C.total - Xnow);
-    res.rythmeHoraire = nomRest > 0 && nRest ? Math.round(nRest / (nomRest * k / 60) * 10) / 10 : null;
+    // rythme affiché : amendements restants / durée prévue ; borné (le recalage ne doit jamais afficher de valeur absurde)
+    res.rythmeHoraire = nomRest > 0 && nRest ? Math.min(120, Math.round(nRest / (nomRest * k / 60) * 10) / 10) : null;
     function heure(X) {
       var H = Math.max(0, X - Xnow), m = H * k;
       var sigma = Math.sqrt(Math.pow(sk * m, 2) + Math.pow(0.9, 2) * m + 1); // rythme + aléas propres à chaque amendement
