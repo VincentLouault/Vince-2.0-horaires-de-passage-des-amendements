@@ -3,7 +3,7 @@
 var fs = require("fs"), path = require("path"), cp = require("child_process");
 
 var SENAT = "https://www.senat.fr";
-var UA = { "User-Agent": "Mozilla/5.0 (amendements-consolides; GitHub Actions)" };
+var UA = { "User-Agent": "Mozilla/5.0 (Vince 2.0 heures de passage; GitHub Actions)" };
 
 async function lire(url, opts) {
   opts = opts || {};
