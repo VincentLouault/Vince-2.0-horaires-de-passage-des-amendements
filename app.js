@@ -7,7 +7,7 @@
   var SENAT = "https://www.senat.fr", VIDEOS = "https://videos.senat.fr/";
   var DEPOT = (function () {
     var m = location.hostname.match(/^([^.]+)\.github\.io$/), p = location.pathname.split("/").filter(Boolean)[0];
-    return m && p ? m[1] + "/" + p : "VincentLouault/amendements-consolides";
+    return m && p ? m[1] + "/" + p : "VincentLouault/Vince-2.0-horaires-de-passage-des-amendements";
   })();
   var DONNEES = "https://raw.githubusercontent.com/" + DEPOT + "/donnees/";
 

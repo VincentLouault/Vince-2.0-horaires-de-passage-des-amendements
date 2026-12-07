@@ -17,7 +17,7 @@ import argparse, concurrent.futures as cf, datetime as dt, html, json, math, os,
 from zoneinfo import ZoneInfo
 
 PARIS = ZoneInfo("Europe/Paris")
-UA = {"User-Agent": "Mozilla/5.0 (amendements-consolides; +https://github.com/VincentLouault/amendements-consolides)"}
+UA = {"User-Agent": "Mozilla/5.0 (amendements-consolides; +https://github.com/VincentLouault/Vince-2.0-horaires-de-passage-des-amendements)"}
 SENAT = "https://www.senat.fr"
 VIDEOS = "https://videos.senat.fr/"
 MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]

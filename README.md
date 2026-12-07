@@ -6,7 +6,7 @@ Outil de suivi de la séance publique du Sénat, dans la lignée du *Dérouleur 
 2. **Amendement consolidé** : chaque amendement est inséré, de façon lisible (ajouts en vert, suppressions barrées en rouge), dans l'article du texte en discussion **et** dans l'article de code qu'il modifie, comme s'il était adopté.
 3. **Contrôle de rédaction** : l'outil signale les amendements qui ne s'insèrent pas tels qu'ils sont rédigés (mots introuvables à l'alinéa visé, mauvais numéro d'alinéa, mots présents plusieurs fois, nombre d'alinéas annoncé différent du nombre rédigé, « rétablir » un alinéa qui n'est pas supprimé…).
 
-Page : `https://vincentlouault.github.io/amendements-consolides/` (une fois GitHub Pages activé). Un texte précis : `?texte=2026-2027/89` ; un amendement : `#a42`.
+Page : `https://vincentlouault.github.io/Vince-2.0-horaires-de-passage-des-amendements/` (une fois GitHub Pages activé). Un texte précis : `?texte=2026-2027/89` ; un amendement : `#a42`.
 
 ## Sources
 
