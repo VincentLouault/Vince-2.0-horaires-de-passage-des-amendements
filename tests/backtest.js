@@ -1,18 +1,13 @@
 /* Rejoue des séances passées : à chaque début d'article (chapitre vidéo), prédit l'heure de début des articles suivants
    et compare au réel. Compare le modèle recalé en direct à un rythme fixe de 22,5 amendements par heure. */
 "use strict";
-var fs = require("fs"), H = require("../moteur/horaires"), C = require("../moteur/consolidation");
+var fs = require("fs"), H = require("../moteur/horaires");
 var dossier = process.argv[2] || "/home/claude/corpus";
 var ev = JSON.parse(fs.readFileSync(dossier + "/evenements.json", "utf8"));
 var cad = JSON.parse(fs.readFileSync(__dirname + "/../data/cadence.json", "utf8"));
 var segs = {}; ev.forEach(function (e) { (segs[e.texte + "|" + e.video] = segs[e.texte + "|" + e.video] || []).push(e); });
 var err = { modele: {}, fixe: {}, modeleSansDirect: {} }, buckets = [[0, 30], [30, 60], [60, 120], [120, 240]];
-function cleSub(lib) {
-  var s = lib.replace(/ /g, " ");
-  var add = s.match(/^Article additionnel (avant|après)\s+(?:l['’]article|Article)\s+(.+)$/i);
-  if (add) return "add:" + C.cleArticle(add[2]);
-  return "art:" + C.cleArticle(s);
-}
+function cleSub(lib) { return H.cleSubdivision(lib); }
 Object.keys(segs).forEach(function (cle) {
   var n = cle.split("|")[0], E = segs[cle].filter(function (e) { return e.type === "AR"; });
   var json = JSON.parse(fs.readFileSync(dossier + "/ld" + n + ".json", "utf8"));

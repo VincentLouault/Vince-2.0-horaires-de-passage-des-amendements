@@ -56,6 +56,21 @@
     return out;
   }
 
+  /* « Article 6 bis A (Supprimé) (appelé en priorité) » → « 6 bis a » ; « Article 1er » → « 1 » */
+  function cleArticle(lib) {
+    var s = String(lib || "").normalize("NFC").replace(/[\u00a0\u202f]/g, " ")
+      .replace(/\((?:Supprimée?s?|Non modifié|appelé en priorité|précédemment réservé|suite|pour coordination|nouveau)\)/gi, "")
+      .replace(/^Article\s+/i, "").replace(/\s+/g, " ").trim();
+    s = s.replace(/^(\d+)\s*(?:er|re)\b/i, "$1").replace(/\s*\((?:annexe|tableau)\)\s*$/i, "");
+    return s.toLowerCase();
+  }
+  /* Clé commune aux libellés du dérouleur et aux chapitres vidéo : « art:6 bis a », « add:6 » */
+  function cleSubdivision(lib) {
+    var s = String(lib || "").normalize("NFC").replace(/[\u00a0\u202f]/g, " ").replace(/[’']/g, "’");
+    var add = s.match(/^Article additionnel (avant|après)\s+(?:l’article|Article)\s+(.+)$/i);
+    return add ? "add:" + cleArticle(add[2]) : "art:" + cleArticle(s);
+  }
+
   /* Coûts nominaux : T[i] = minutes nominales écoulées avant le début de l'amendement i ; Tsub[s] = début de la subdivision s */
   function couts(d, params) {
     var m = (params && params.minutes) || DEFAUT.minutes, t = 0, T = [], Tsub = [], fin = [];
@@ -222,5 +237,5 @@
     return out;
   }
 
-  return { DEFAUT: DEFAUT, deroule: deroule, orateursHtml: orateursHtml, couts: couts, estimer: estimer, avancer: avancer, ecart: ecart, plagesOdj: plagesOdj, plagesDefaut: plagesDefaut, decalageParis: decalageParis, dateParis: dateParis };
+  return { DEFAUT: DEFAUT, deroule: deroule, orateursHtml: orateursHtml, cleArticle: cleArticle, cleSubdivision: cleSubdivision, couts: couts, estimer: estimer, avancer: avancer, ecart: ecart, plagesOdj: plagesOdj, plagesDefaut: plagesDefaut, decalageParis: decalageParis, dateParis: dateParis };
 });

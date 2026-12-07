@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heures de passage « En Séance » by Vince 2.0</title>
-<meta name="description" content="Heures de passage des amendements au Sénat recalées en direct, et chaque amendement inséré dans le texte et dans le code qu'il modifie.">
+<meta name="description" content="Heures de passage des amendements au Sénat, recalées en direct sur le rythme de la séance.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vince 2.0">
 <link rel="stylesheet" href="derouleur.css">
-<link rel="stylesheet" href="consolide.css">
+<link rel="stylesheet" href="horaires.css">
 </head>
 <body>
 <div class="barre-outils" id="barre-outils" role="toolbar" aria-label="Barre d'outils">
@@ -25,7 +25,7 @@
   <header class="hero">
     <h1 id="titre-outil">Heures de passage <span style="white-space:nowrap">« En Séance »</span> by Vince 2.0</h1>
     <img class="logo-vince" src="img/logo-vince.png" alt="Vince" onerror="this.remove()">
-    <div class="intro"><p>Heures de passage des amendements recalées en direct sur le rythme de la séance, et chaque amendement inséré dans le texte et dans le code qu'il modifie, avec le contrôle de sa rédaction.</p></div>
+    <div class="intro"><p>Heure de passage estimée de chaque amendement, recalée en direct sur le rythme réel de la séance (marqueur de la séance, sorts publiés, sommaire du direct vidéo).</p></div>
   </header>
 
   <div class="rubriques" id="rubriques">
@@ -50,19 +50,29 @@
       <div><label for="f-article">Article</label><select id="f-article"><option value="">Tous les articles</option></select></div>
       <div><label for="f-statut">Statut</label><select id="f-statut">
         <option value="">Tous les amendements</option><option value="avenir">À examiner</option><option value="passe">Examinés</option></select></div>
-      <div><label for="f-redac">Rédaction</label><select id="f-redac">
-        <option value="">Toutes les rédactions</option><option value="probleme">À vérifier ou ne s'insère pas</option><option value="ok">S'insère sans remarque</option></select></div>
       <div><label for="f-num">N° d'amendement</label><input id="f-num" inputmode="numeric" placeholder="N° d'amendement"></div>
       <div class="f-q"><label for="f-q">Sénateur ou Gouvernement</label><input id="f-q" placeholder="Sénateur, Gouvernement…"></div>
       <div class="reset"><button class="btn" id="f-reset" type="button" title="Réinitialiser les filtres">Effacer</button></div>
     </div>
   </div>
 
+  <section id="s-articles">
+    <div class="panel gold" id="p-articles">
+      <div class="ph"><h3>Heures de passage estimées par article : <span class="ph-sous">Articles à venir</span></h3><span class="cnt" id="art-cnt"></span></div>
+      <div class="scroll">
+        <table class="t-art">
+          <thead><tr><th>Article</th><th class="num">Amendements</th><th class="num">Restants</th><th class="num">Orateurs inscrits</th><th class="c-passage">Passage estimé</th><th>Fin estimée</th></tr></thead>
+          <tbody id="art-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section id="s-amendements">
     <div class="amhead">
       <div>
         <h2 class="titre-derouleur">Le Dérouleur</h2><div class="vitesse" id="vitesse" title="Rythme estimé pour la suite de l'examen"></div>
-        <p class="merci-seance"><span class="ms-coeur" aria-hidden="true">♥</span><span>Cliquez sur <b>▸ Consolidé</b> pour voir l'amendement inséré dans le texte et dans le code.</span></p>
+        <p class="merci-seance"><span class="ms-coeur" aria-hidden="true">♥</span><span>Cette application marche grâce aux <b>services de la séance du Sénat</b>, merci à eux&nbsp;!</span></p>
       </div>
     </div>
 
@@ -70,8 +80,8 @@
       <div class="ph"><h3>Amendements</h3><div class="vitesse-mini" id="vitesse-mini"></div><span class="cnt" id="der-cnt"></span></div>
       <div class="scroll der-scroll" id="der-scroll">
         <table class="t-amdt t-conso">
-          <thead><tr><th>Article</th><th>N°</th><th>Sénateur</th><th>Passage estimé</th><th>Fourchette</th><th>Rédaction</th><th>Sort</th></tr></thead>
-          <tbody id="der-body"><tr><td colspan="7" class="vide">Lecture du dérouleur du Sénat…</td></tr></tbody>
+          <thead><tr><th>Article</th><th>N°</th><th>Sénateur</th><th>Passage estimé</th><th>Fourchette</th><th>Sort</th></tr></thead>
+          <tbody id="der-body"><tr><td colspan="6" class="vide">Lecture du dérouleur du Sénat…</td></tr></tbody>
         </table>
       </div>
       <span class="defile">Faites défiler : les amendements examinés au-dessus, ceux à venir en dessous ↕</span>
@@ -85,15 +95,12 @@
     <span class="txt" id="banner-txt">Chargement des données…</span>
   </div>
   <div class="foot" id="foot">
-    <p>Sources : <a href="https://www.senat.fr/enseance/textes/accueil.html" target="_blank" rel="noopener">dérouleur « En séance » du Sénat</a> (ordre de discussion, sorts, marqueur de l'amendement en cours, texte en discussion, amendements), <a href="https://www.senat.fr/ordre-du-jour/ordre-du-jour.html" target="_blank" rel="noopener">ordre du jour du Sénat</a>, <a href="https://videos.senat.fr/" target="_blank" rel="noopener">sommaire du direct vidéo</a> (videos.senat.fr), et base LEGI de la DILA pour les codes en vigueur (Légifrance).</p>
-    <p>Heures de passage : durée de chaque article, amendement, vote et prise de parole mesurée sur les séances de la session, puis recalée en direct sur le rythme de la séance (marqueur du Sénat, sorts publiés, chapitres vidéo). La fourchette se resserre à mesure que la séance avance.</p>
-    <p>Amendement consolidé : insertion automatique dans le texte en discussion puis dans le code en vigueur ; elle ne remplace pas la lecture du texte officiel.</p>
+    <p>Sources : <a href="https://www.senat.fr/enseance/textes/accueil.html" target="_blank" rel="noopener">dérouleur « En séance » du Sénat</a> (ordre de discussion, sorts, marqueur de l'amendement en cours, orateurs inscrits), <a href="https://www.senat.fr/ordre-du-jour/ordre-du-jour.html" target="_blank" rel="noopener">ordre du jour du Sénat</a> (plages de séance) et <a href="https://videos.senat.fr/" target="_blank" rel="noopener">sommaire du direct vidéo</a> (videos.senat.fr).</p>
+    <p>Heures de passage : durée de chaque article, amendement, vote et prise de parole mesurée sur les séances de la session, puis recalée en direct sur le rythme de la séance (changements du marqueur, sorts publiés, chapitres vidéo). La fourchette se resserre à mesure que la séance avance. Les suspensions imprévues et les scrutins publics peuvent décaler les heures.</p>
   </div>
 </div>
 
 <script src="moteur/texte.js"></script>
-<script src="moteur/consolidation.js"></script>
-<script src="moteur/codes.js"></script>
 <script src="moteur/horaires.js"></script>
 <script src="app.js"></script>
 </body>

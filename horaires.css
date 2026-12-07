@@ -1,0 +1,41 @@
+/* Compléments propres à Vince 2.0 (heures de passage), dans le style du Dérouleur « En Séance ». */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rub.choix-texte .choix-l{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rub.choix-texte select{flex:1 1 320px;min-width:0;background:#fff;color:var(--ink);border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:14.5px}
+.rub.choix-texte input{flex:0 1 210px;min-width:0;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px}
+.rub.choix-texte input::placeholder{color:rgba(255,255,255,.7)}
+.rub.choix-texte .btn-ouvrir{background:var(--red-btn);color:#fff;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+.rub.choix-texte .btn-ouvrir:hover{filter:brightness(1.08)}
+.rubriques .col-g{display:flex;flex-direction:column;gap:14px}
+
+/* Colonnes du tableau : passage estimé et fourchette */
+@media (min-width:721px){
+.der-scroll .t-conso th:nth-child(1),.der-scroll .t-conso td:nth-child(1){width:22%}
+.der-scroll .t-conso th:nth-child(2),.der-scroll .t-conso td:nth-child(2){width:15%}
+.der-scroll .t-conso th:nth-child(3),.der-scroll .t-conso td:nth-child(3){width:20%}
+.der-scroll .t-conso th:nth-child(4),.der-scroll .t-conso td:nth-child(4){width:13%}
+.der-scroll .t-conso th:nth-child(5),.der-scroll .t-conso td:nth-child(5){width:14%}
+.der-scroll .t-conso th:nth-child(6),.der-scroll .t-conso td:nth-child(6){width:16%;padding-left:6px!important}
+}
+@media (max-width:720px){
+  .der-scroll .t-conso td,.der-scroll .t-conso th{width:auto!important}
+  .t-conso tr.sep-total td,.t-conso td[colspan]{grid-column:1/-1!important;grid-row:auto!important}
+}
+.t-art .c-passage .h-four{margin-left:6px}
+.h-passage{font-weight:800;font-size:15px;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap}
+.h-four{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.h-passe{color:var(--muted)}
+tr.cur .h-passage{color:var(--red-btn)}
+
+.t-conso td.vide{text-align:center;color:var(--muted);padding:22px!important}
+@media (max-width:720px){
+  .t-conso td:nth-child(2){grid-column:1!important;grid-row:1!important}
+  .t-conso td:nth-child(6){grid-column:2!important;grid-row:1!important;justify-self:end;text-align:right!important}
+  .t-conso td:nth-child(1){grid-column:1/-1!important;grid-row:2!important}
+  .t-conso td:nth-child(3){grid-column:1!important;grid-row:3!important}
+  .t-conso td:nth-child(4){grid-column:2!important;grid-row:3!important}
+  .t-conso td:nth-child(5){grid-column:2!important;grid-row:4!important}
+  .t-conso td:nth-child(6)::before{display:none!important}
+  .t-conso td:nth-child(5):empty{display:none}
+  .t-art td.num:last-of-type{grid-column:auto}
+}
