@@ -542,11 +542,11 @@
     touches.forEach(function (k) {
       var m0 = parCle0[k], m1 = parCle1[k], m = m1 || m0;
       var src = S.codes && S.codes.articles ? S.codes.articles[(m.code || ("loi " + (m.loi || {}).num)) + "|" + m.article] : null;
-      var enVigueur = src ? src.alineas : null;
+      var enVigueur = src ? (src.alineas || K.alineasCode(src.texteHtml)) : null;
       var titre = (m.nature === "creation" ? "Nouvel article " : "Article ") + m.article + " " + (m.code ? "du " + m.code.charAt(0).toLowerCase() + m.code.slice(1) : m.loi ? "de la " + m.loi.nature + " n° " + m.loi.num + " du " + m.loi.date : "");
       var bloc = h("div", { class: "bloc-code" }, [h("h3", null, [titre, !m1 ? h("span", { class: "b erreur" }, "modification supprimée par l'amendement") : !m0 ? h("span", { class: "b ok" }, "modification ajoutée par l'amendement") : null, src ? h("a", { href: src.url, target: "_blank", rel: "noopener" }, "Légifrance ↗") : null])]);
       if (!enVigueur && m.nature !== "creation") {
-        bloc.appendChild(h("div", { class: "texte", style: "font-family:var(--sans);font-size:13.5px;color:var(--muted)" }, sansCodes ? "Texte en vigueur pas encore disponible : l'Action « Articles de code en vigueur » n'a pas encore publié ce texte (clés Légifrance PISTE à configurer dans le dépôt)." : "Article introuvable sur Légifrance à cette date (article créé par un autre article du texte, ou référence à vérifier)."));
+        bloc.appendChild(h("div", { class: "texte", style: "font-family:var(--sans);font-size:13.5px;color:var(--muted)" }, sansCodes ? "Texte en vigueur pas encore disponible : la tâche « Articles de code en vigueur (base LEGI) » n'a pas encore traité ce texte." : "Article introuvable dans la base LEGI (article créé par un autre article du texte, ou référence à vérifier)."));
         var lst = h("ul", { style: "margin:6px 12px 12px;font-size:13.5px" });
         (m1 ? m1.ops : []).forEach(function (o) { lst.appendChild(h("li", null, o.source)); });
         bloc.appendChild(lst); corps.appendChild(bloc); return;
@@ -601,7 +601,7 @@
       var M1 = K.analyserLoi(C.texteResultant(r)).modifications, n = 0, ul2 = h("ul", { class: "diag" });
       M1.forEach(function (m) {
         var src = S.codes.articles[(m.code || ("loi " + (m.loi || {}).num)) + "|" + m.article]; if (!src) return;
-        K.appliquerCode(src.alineas, m).diag.forEach(function (d) { if (d.niveau === "info") return; n++; ul2.appendChild(itemDiag({ niveau: d.niveau, message: "Article " + m.article + " : " + d.message, source: d.source })); });
+        K.appliquerCode(src.alineas || K.alineasCode(src.texteHtml), m).diag.forEach(function (d) { if (d.niveau === "info") return; n++; ul2.appendChild(itemDiag({ niveau: d.niveau, message: "Article " + m.article + " : " + d.message, source: d.source })); });
       });
       if (n) { corps.appendChild(h("p", { class: "consigne", style: "margin-top:14px" }, h("b", null, "Dans le code en vigueur"))); corps.appendChild(ul2); }
     }

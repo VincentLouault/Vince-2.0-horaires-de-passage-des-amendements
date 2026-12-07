@@ -1,0 +1,66 @@
+name: Articles de code en vigueur (base LEGI)
+# Rédaction en vigueur des articles de codes et de lois visés par les textes du jour et de la semaine (et par leurs
+# amendements), lue dans la base LEGI publiée en open data par la DILA — sans compte ni clé.
+# Premier passage : lecture de l'archive complète (≈ 1,2 Go, 15 à 30 min), gardée ensuite en cache ;
+# passages suivants : seules les mises à jour quotidiennes sont appliquées (quelques secondes).
+on:
+  schedule:
+    - cron: "23 5-21/2 * * *"
+  workflow_dispatch:
+    inputs:
+      textes:
+        description: "Textes à traiter (ex. 2026-2027/89 2026-2027/155) — vide : textes du jour et de la semaine"
+        required: false
+      diagnostic:
+        description: "Afficher des détails de lecture (oui/non)"
+        required: false
+        default: "non"
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: legi
+  cancel-in-progress: false
+jobs:
+  legi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Branche de données
+        run: |
+          git config --global user.name "amendements-bot"
+          git config --global user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin donnees >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch donnees "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" donnees
+          else
+            mkdir donnees && cd donnees && git init -q && git checkout -q -b donnees && git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}"
+          fi
+      - name: Articles visés par les textes
+        run: node scripts/references.js donnees ${{ github.event.inputs.textes }}
+      - name: Base LEGI (cache)
+        uses: actions/cache/restore@v4
+        with:
+          path: legi.sqlite
+          key: legi-v1-${{ github.run_id }}
+          restore-keys: legi-v1-
+      - name: Mise à jour de la base et lecture des articles
+        id: legi
+        run: python3 scripts/legi.py --base legi.sqlite --donnees donnees ${{ github.event.inputs.diagnostic == 'oui' && '--diagnostic' || '' }}
+      - name: Sauvegarde de la base
+        if: steps.legi.outputs.modifie == 'oui'
+        uses: actions/cache/save@v4
+        with:
+          path: legi.sqlite
+          key: legi-v1-${{ steps.legi.outputs.cle }}
+      - name: Publication
+        run: |
+          cd donnees && git add -A && (git commit -q -m "Articles de code en vigueur (LEGI)" || exit 0)
+          for i in 1 2 3 4; do
+            git push -q origin HEAD:donnees && exit 0
+            git pull -q --rebase -X theirs origin donnees || git pull -q --no-rebase -X ours --allow-unrelated-histories origin donnees
+          done
+          exit 1

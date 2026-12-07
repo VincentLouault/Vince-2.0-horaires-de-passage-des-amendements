@@ -18,7 +18,7 @@ Page : `https://vincentlouault.github.io/Vince-2.0-horaires-de-passage-des-amend
 | Dispositif des amendements | jeu complet CSV ou page de chaque amendement | la page |
 | Début horodaté de chaque article | sommaire des vidéos `videos.senat.fr` | la page et le calibrage |
 | Plages de séance | ordre du jour du Sénat | la page |
-| Articles de code en vigueur | Légifrance, API PISTE | l'Action « Articles de code » |
+| Articles de code et de loi en vigueur | base LEGI de la DILA (open data, sans clé) | l'Action « Articles de code en vigueur (base LEGI) » |
 
 ## Heures de passage
 
@@ -43,10 +43,10 @@ Rejeu des séances d'octobre-novembre 2026 (`tests/backtest.js`) — écart abso
 ## Mise en place
 
 1. **GitHub Pages** : Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
-2. **Clés Légifrance** : créer un compte sur [piste.gouv.fr](https://piste.gouv.fr), une application abonnée à l'API Légifrance, puis ajouter les secrets `PISTE_CLIENT_ID` et `PISTE_CLIENT_SECRET` (Settings → Secrets and variables → Actions).
+2. **Codes en vigueur** : rien à configurer. La tâche « Articles de code en vigueur (base LEGI) » lit la base LEGI publiée en open data par la DILA (archive complète la première fois, puis mises à jour quotidiennes, gardées en cache).
 3. **Actions** (onglet Actions, autoriser les workflows) :
    - *Veille de séance* : journal horodaté du marqueur et des sorts (toutes les 20 s pendant les séances) ;
-   - *Articles de code en vigueur* : toutes les 2 h, textes du jour et de la semaine ; lancement manuel possible pour un texte (`2026-2027/89`) avec option *diagnostic* ;
+   - *Articles de code en vigueur (base LEGI)* : toutes les 2 h, textes du jour et de la semaine ; lancement manuel possible pour un texte (`2026-2027/89`) avec option *diagnostic* ;
    - *Calibrage de la cadence* : chaque nuit.
    Les données sont publiées sur la branche `donnees`.
 
