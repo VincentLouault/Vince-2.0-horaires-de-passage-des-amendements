@@ -489,6 +489,20 @@
     });
     if (!n) tb.appendChild(h("tr", null, h("td", { colspan: 6, class: "vide" }, "Aucun article à venir.")));
     etiqueter(tb.closest("table"));
+    // Article en discussion (ou prochain), visible même rubrique repliée
+    var ac = vider($("art-cours")), pro = enCoursAm(), sP = pro ? S.d.subdivisions[pro.sub] : null;
+    if (e.prealable && S.dgReste) {
+      ac.appendChild(h("button", { type: "button", onclick: function () { $("p-articles")._ouvrir(); } }, [h("span", { class: "ac-lab" + (enDirect() || Object.keys(S.dgFaits || {}).length ? " live" : "") }, Object.keys(S.dgFaits || {}).length ? "En discussion" : "Prochaine étape"),
+        h("span", { class: "ac-titre" }, "Discussion générale"),
+        h("span", { class: "ac-det" }, S.dgReste.orateurs + " orateur" + (S.dgReste.orateurs > 1 ? "s" : "") + " restant" + (S.dgReste.orateurs > 1 ? "s" : "") + " · " + Math.round(S.dgReste.minutes) + " min de temps de parole · premier amendement vers " + heureLisible(e.prealable.fin.t))]));
+    } else if (sP) {
+      var restS = sP.amendements.filter(function (a) { return !a.sort; }), xs = e.subdivisions[sP.idx], derS = restS.length ? e.amendements[restS[restS.length - 1].k] : null;
+      ac.appendChild(h("button", { type: "button", title: "Afficher les amendements de cet article", onclick: function () { $("f-article").value = String(sP.idx); dessinerListe(); $("s-amendements").scrollIntoView({ behavior: "smooth", block: "start" }); } }, [
+        h("span", { class: "ac-lab" + (enDirect() ? " live" : "") }, enDirect() ? "En discussion" : "Prochain article"),
+        h("span", { class: "ac-titre" }, sP.libelle.replace(/\s*\(appelé en priorité\)/, "")),
+        h("span", { class: "ac-det" }, restS.length + " amendement" + (restS.length > 1 ? "s" : "") + " restant" + (restS.length > 1 ? "s" : "") + " sur " + sP.amendements.length + (xs && !xs.passe && !enDirect() ? " · début estimé " + heureLisible(xs.t) : "") + (derS && !derS.passe ? " · fin estimée " + fourchette(derS.bas, derS.haut) : ""))]));
+    }
+    ac.classList.toggle("hidden", !ac.firstChild);
     $("art-cnt").textContent = n + " article" + (n > 1 ? "s" : "") + " · " + nAm + " amendement" + (nAm > 1 ? "s" : "");
   }
 
@@ -747,7 +761,27 @@
   ["f-article", "f-statut", "f-num", "f-q"].forEach(function (id) { $(id).addEventListener("input", dessinerListe); });
   $("f-reset").addEventListener("click", function () { ["f-article", "f-statut", "f-num", "f-q"].forEach(function (id) { $(id).value = ""; }); dessinerListe(); });
   $("btn-direct-ancre").addEventListener("click", function () { $("s-amendements").scrollIntoView({ behavior: "smooth" }); setTimeout(function () { centrer(true); }, 400); });
-  $("p-articles").querySelector(".ph").addEventListener("click", function () { $("p-articles").classList.toggle("ouvert"); });
+  /* Rubriques dépliables, repliées par défaut (même fonctionnement que dans le Dérouleur) ; l'article en cours reste visible */
+  function pliables() {
+    document.querySelectorAll(".panel[data-pli]").forEach(function (p) {
+      var ph = p.querySelector(".ph"), corps = document.createElement("div"), garder = [];
+      corps.className = "pl-corps hidden";
+      while (ph.nextSibling) { var x = ph.nextSibling; if (x.nodeType === 1 && x.classList.contains("hors-pli")) { p.removeChild(x); garder.push(x); } else corps.appendChild(x); }
+      garder.forEach(function (x) { p.appendChild(x); });
+      p.appendChild(corps);
+      ph.classList.add("pliable"); ph.setAttribute("role", "button"); ph.setAttribute("tabindex", "0"); ph.setAttribute("aria-expanded", "false");
+      ph.insertBefore(h("span", { class: "tri" }, "▶"), ph.firstChild);
+      var hint = h("span", { class: "hint" }, "Cliquer pour déplier"); ph.appendChild(hint);
+      function poser(ouvert) {
+        ph.classList.toggle("open", ouvert); ph.setAttribute("aria-expanded", ouvert ? "true" : "false");
+        corps.classList.toggle("hidden", !ouvert); hint.textContent = ouvert ? "Cliquer pour replier" : "Cliquer pour déplier";
+      }
+      p._ouvrir = function () { poser(true); };
+      ph.addEventListener("click", function () { poser(corps.classList.contains("hidden")); });
+      ph.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); poser(corps.classList.contains("hidden")); } });
+    });
+  }
+  pliables();
 
   /* Actualisation toutes les 30 secondes, comme le Dérouleur « En Séance » : dérouleur et marqueur du Sénat,
      sommaire du direct vidéo, journal de séance ; puis recalage des heures. En suivi automatique, la page passe
