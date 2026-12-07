@@ -7,7 +7,8 @@ Un texte précis : `?texte=2026-2027/89` (partie d'une loi de finances : `&parti
 
 ## Ce que montre la page
 
-- **Texte en cours** : choisi automatiquement (le sommaire du direct vidéo a le dernier mot), ou parmi les textes de la semaine.
+- **Texte en cours** : suivi automatiquement, comme dans le Dérouleur (le sommaire du direct vidéo a le dernier mot ; pour une loi de finances, la mission en cours d'examen), ou choisi parmi les textes de la semaine.
+- **Actualisation toutes les 30 secondes**, comme le Dérouleur : dérouleur et marqueur « En séance » du Sénat, sommaire du direct vidéo, journal de séance, puis recalage de toutes les heures.
 - **Indicateurs** : amendement en discussion, rythme prévu (amendements par heure), fin estimée de l'examen, avancement.
 - **Heures de passage estimées par article** : début estimé de chaque article à venir, avec sa fourchette.
 - **Le Dérouleur** : chaque amendement avec son heure de passage estimée et sa fourchette (≈ 80 %), sur le modèle du Dérouleur (déjà examinés · en cours · à venir).
